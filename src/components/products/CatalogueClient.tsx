@@ -9,12 +9,13 @@ export default function CatalogueClient({ initialProducts }: { initialProducts: 
   const [search, setSearch] = useState('');
   const [flavorFilter, setFlavorFilter] = useState('ALL');
 
-  const flavors = ['ALL', 'Mango', 'Lychee', 'Variety'];
+  const flavors = ['ALL', 'Mango', 'Lychee', 'Combo'];
 
   const filteredProducts = useMemo(() => {
     return initialProducts.filter((p) => {
       const pName = (p?.name || '').toLowerCase();
       const pFlavor = (p?.flavor || '').toLowerCase();
+      const isCombo = pFlavor.includes('combo') || pFlavor.includes('variety');
       const pDesc = (p?.description || '').toLowerCase();
       const q = search.toLowerCase();
 
@@ -25,9 +26,9 @@ export default function CatalogueClient({ initialProducts }: { initialProducts: 
 
       const matchesFlavor =
         flavorFilter === 'ALL' ||
-        (flavorFilter === 'Mango' && pFlavor.includes('mango') && !pFlavor.includes('variety')) ||
-        (flavorFilter === 'Lychee' && pFlavor.includes('lychee') && !pFlavor.includes('variety')) ||
-        (flavorFilter === 'Variety' && pFlavor.includes('variety'));
+        (flavorFilter === 'Mango' && pFlavor.includes('mango') && !isCombo) ||
+        (flavorFilter === 'Lychee' && pFlavor.includes('lychee') && !isCombo) ||
+        (flavorFilter === 'Combo' && isCombo);
 
       return matchesSearch && matchesFlavor;
     });
