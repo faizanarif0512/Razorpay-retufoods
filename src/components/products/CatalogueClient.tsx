@@ -25,8 +25,8 @@ export default function CatalogueClient({ initialProducts }: { initialProducts: 
 
       const matchesFlavor =
         flavorFilter === 'ALL' ||
-        (flavorFilter === 'Mango' && pFlavor.includes('mango')) ||
-        (flavorFilter === 'Lychee' && pFlavor.includes('lychee')) ||
+        (flavorFilter === 'Mango' && pFlavor.includes('mango') && !pFlavor.includes('variety')) ||
+        (flavorFilter === 'Lychee' && pFlavor.includes('lychee') && !pFlavor.includes('variety')) ||
         (flavorFilter === 'Variety' && pFlavor.includes('variety'));
 
       return matchesSearch && matchesFlavor;
