@@ -63,6 +63,7 @@ export interface Customer {
   is_active: number;
   created_at: string;
   updated_at: string;
+  password_changed_at?: string | null;
 }
 
 export interface Order {

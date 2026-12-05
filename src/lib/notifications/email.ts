@@ -1026,3 +1026,37 @@ export async function sendAddressChangedAlert(updated: Order, previous: Order): 
     text: `Your order ${updated.order_reference} will now be delivered to: ${fmt(updated)}`,
   });
 }
+
+// Forgot-password link. Sent only to the address on the account.
+export async function sendPasswordResetEmail(customer: { name: string; email: string }, resetUrl: string): Promise<void> {
+  const html = `
+    <!DOCTYPE html>
+    <html>
+      <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #171717; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="border-bottom: 2px solid #171717; padding-bottom: 12px; margin-bottom: 24px;">
+          <h2 style="color: #171717; margin: 0;">Retü Foods: mi-biotics™</h2>
+          <p style="margin: 4px 0 0; color: #777777; font-size: 14px;">Reset your password</p>
+        </div>
+        <p>Dear <strong>${customer.name}</strong>,</p>
+        <p>We received a request to reset the password for your Retü Foods account. Click the button below to choose a new password.</p>
+        <div style="text-align: center; margin: 32px 0;">
+          <a href="${resetUrl}" style="background-color: #171717; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+            Reset My Password
+          </a>
+        </div>
+        <p style="font-size: 13px; color: #555555;">This link works once and expires in 1 hour. If the button doesn't work, copy this address into your browser:<br/><a href="${resetUrl}" style="color: #555555; word-break: break-all;">${resetUrl}</a></p>
+        <p style="font-size: 13px; color: #555555;">If you didn't ask for this, you can ignore this email. Your password stays the same.</p>
+      </body>
+    </html>
+  `;
+  const text = `Reset your Retü Foods password
+
+Dear ${customer.name},
+
+We received a request to reset your password. Open this link to choose a new one (it works once and expires in 1 hour):
+${resetUrl}
+
+If you didn't ask for this, ignore this email. Your password stays the same.`;
+
+  await sendTransactionalEmail({ to: customer.email, subject: 'Reset your Retü Foods password', html, text });
+}

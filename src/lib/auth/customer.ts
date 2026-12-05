@@ -39,6 +39,15 @@ export function verifyCustomerToken(token: string): string | null {
   return customerId;
 }
 
+// A session issued before the last password change no longer counts.
+function sessionStillValid(token: string, customer: Customer | null): Customer | null {
+  if (!customer) return null;
+  if (!customer.password_changed_at) return customer;
+  const issued = parseInt(token.split('.')[1], 10) - SESSION_MAX_AGE_SECONDS;
+  const changed = Math.floor(new Date(customer.password_changed_at).getTime() / 1000);
+  return issued >= changed ? customer : null;
+}
+
 export async function getAuthenticatedCustomer(): Promise<Customer | null> {
   try {
     const cookieStore = await cookies();
@@ -48,7 +57,7 @@ export async function getAuthenticatedCustomer(): Promise<Customer | null> {
     const customerId = verifyCustomerToken(token);
     if (!customerId) return null;
 
-    return await getCustomerById(customerId);
+    return sessionStillValid(token, await getCustomerById(customerId));
   } catch (err) {
     return null;
   }
@@ -61,7 +70,7 @@ export async function getCustomerFromRequest(req: NextRequest): Promise<Customer
   const customerId = verifyCustomerToken(token);
   if (!customerId) return null;
 
-  return await getCustomerById(customerId);
+  return sessionStillValid(token, await getCustomerById(customerId));
 }
 
 export { COOKIE_NAME, SESSION_MAX_AGE_SECONDS };

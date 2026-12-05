@@ -5,7 +5,7 @@ import type { Product, ProductVariant, Order, OrderItem, Customer, Refund, CartV
 
 export type { Product, ProductVariant, Order, OrderItem, Customer, Refund, CartValidationResult } from '@/types';
 
-const CUSTOMER_COLUMNS = 'id, email, name, phone, address_line1, address_line2, city, state, postal_code, country, is_active, created_at, updated_at';
+const CUSTOMER_COLUMNS = 'id, email, name, phone, address_line1, address_line2, city, state, postal_code, country, is_active, created_at, updated_at, password_changed_at';
 const ORDER_WITH_RELATIONS = '*, items:order_items(*), refunds(*)';
 
 function newId(prefix: string): string {
@@ -335,6 +335,60 @@ export async function authenticateCustomer(email: string, password: string): Pro
   if (!raw || !verifyPassword(password, raw.password_hash, raw.password_salt)) return null;
   const { password_hash: _h, password_salt: _s, ...customer } = raw;
   return customer;
+}
+
+// ---- Forgot password ----
+// The raw token travels only in the emailed link; the database keeps its SHA-256.
+const RESET_TTL_MS = 60 * 60 * 1000; // links work for 1 hour
+
+function hashResetToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+// Returns the customer and a fresh raw token, or null when no account uses this email.
+export async function createPasswordReset(email: string): Promise<{ customer: Customer; token: string } | null> {
+  const customer = await getCustomerByEmail(email);
+  if (!customer) return null;
+  const db = getSupabase();
+  // Only the newest link works: older unused ones are retired.
+  check(await db.from('password_resets').delete().eq('customer_id', customer.id).is('used_at', null));
+  const token = crypto.randomBytes(32).toString('hex');
+  check(
+    await db.from('password_resets').insert({
+      token_hash: hashResetToken(token),
+      customer_id: customer.id,
+      expires_at: new Date(Date.now() + RESET_TTL_MS).toISOString(),
+    })
+  );
+  return { customer, token };
+}
+
+// Looks up a still-usable reset link. Returns its customer, or null if unknown, used or expired.
+export async function getPasswordResetCustomer(token: string): Promise<Customer | null> {
+  if (!/^[a-f0-9]{64}$/.test(token || '')) return null;
+  const row = check(
+    await getSupabase().from('password_resets').select('customer_id, expires_at, used_at').eq('token_hash', hashResetToken(token)).maybeSingle()
+  ) as any;
+  if (!row || row.used_at || new Date(row.expires_at).getTime() < Date.now()) return null;
+  return getCustomerById(row.customer_id);
+}
+
+// Sets the new password, burns the link, and records the change so older sessions end.
+export async function resetPasswordWithToken(token: string, newPassword: string): Promise<Customer | null> {
+  const customer = await getPasswordResetCustomer(token);
+  if (!customer) return null;
+  const db = getSupabase();
+  const now = new Date().toISOString();
+  // Claim the link first so two submits cannot both use it.
+  const claimed = check(
+    await db.from('password_resets').update({ used_at: now }).eq('token_hash', hashResetToken(token)).is('used_at', null).select('token_hash')
+  ) as any[];
+  if (!claimed?.length) return null;
+  const { hash, salt } = hashPassword(newPassword);
+  check(
+    await db.from('customers').update({ password_hash: hash, password_salt: salt, password_changed_at: now, updated_at: now }).eq('id', customer.id)
+  );
+  return getCustomerById(customer.id);
 }
 
 export async function getCustomerById(id: string): Promise<Customer | null> {

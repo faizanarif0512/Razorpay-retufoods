@@ -595,6 +595,17 @@ function CustomerLoginForm() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <div className="flex justify-end mt-1.5">
+                <Link
+                  href="/store/account/forgot-password"
+                  onClick={() => {
+                    try { sessionStorage.setItem('retu_reset_email', email.trim()); } catch {}
+                  }}
+                  className="text-[11px] font-semibold text-retu-charcoal hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
             </div>
 
             <button
