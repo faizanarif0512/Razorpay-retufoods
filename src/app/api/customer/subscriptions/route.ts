@@ -8,6 +8,7 @@ import {
   getOrdersForSubscription,
   updateSubscriptionAddress,
   setSubscriptionFlags,
+  setSubscriptionSkip,
   cycleTotalPaise,
 } from '@/lib/db/subscriptions';
 import {
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// action: cancel | pause | resume | address
+// action: cancel | pause | resume | skip | address
 export async function POST(req: NextRequest) {
   const customer = await getCustomerFromRequest(req);
   if (!customer) return NextResponse.json({ success: false, error: 'Please sign in' }, { status: 401 });
@@ -63,6 +64,7 @@ export async function POST(req: NextRequest) {
       // so it still ships; nothing further is charged.
       const atCycleEnd = false;
       await cancelRazorpaySubscription(rzpId, false);
+      if (sub.skip_resume_at) await setSubscriptionSkip(sub.id, null, null);
       const updated = await setSubscriptionFlags(sub.id, { status: 'cancelled', cancel_at_cycle_end: false });
       after(() => sendSubscriptionCancelledEmail({
         customer_name: sub.customer_name,
@@ -88,7 +90,26 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'This subscription is not paused' }, { status: 400 });
       }
       await resumeRazorpaySubscription(rzpId);
+      await setSubscriptionSkip(sub.id, null, null);
       return NextResponse.json({ success: true, subscription: await setSubscriptionFlags(sub.id, { status: 'active' }) });
+    }
+
+    // Skip one delivery: Razorpay can't skip a single charge, so pause now and let the daily job
+    // (/api/cron/resume-skipped) resume the day after the skipped charge date.
+    if (action === 'skip') {
+      if (sub.status !== 'active' || sub.cancel_at_cycle_end) {
+        return NextResponse.json({ success: false, error: 'Only an active subscription can skip a delivery' }, { status: 400 });
+      }
+      const nextCharge = sub.next_charge_at ? new Date(sub.next_charge_at) : null;
+      if (!nextCharge || nextCharge.getTime() - Date.now() < 60 * 60 * 1000) {
+        return NextResponse.json(
+          { success: false, error: 'Your next delivery is already being processed. You can skip the one after it once it has been charged.' },
+          { status: 400 }
+        );
+      }
+      await pauseRazorpaySubscription(rzpId);
+      const resumeAt = new Date(nextCharge.getTime() + 24 * 60 * 60 * 1000).toISOString();
+      return NextResponse.json({ success: true, subscription: await setSubscriptionSkip(sub.id, nextCharge.toISOString(), resumeAt) });
     }
 
     // Subscription addresses can change at any time. The new address applies to every future box,

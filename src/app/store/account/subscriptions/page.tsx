@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, AlertTriangle, PauseCircle, PlayCircle, XCircle, MapPin, ArrowLeft } from 'lucide-react';
+import { Loader2, AlertTriangle, PauseCircle, PlayCircle, SkipForward, XCircle, MapPin, ArrowLeft } from 'lucide-react';
 
 const inr = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -45,6 +45,7 @@ export default function CustomerSubscriptionsPage() {
 
   async function act(sub: any, action: string, extra: Record<string, any> = {}) {
     if (action === 'cancel' && !window.confirm('Cancel your subscription? You won’t be charged again.')) return;
+    if (action === 'skip' && !window.confirm(`Skip your delivery due on ${date(sub.next_charge_at)}? You won’t be charged for it, and your subscription resumes automatically the day after.`)) return;
     setBusy(sub.id + action);
     setMessage(null);
     try {
@@ -62,6 +63,8 @@ export default function CustomerSubscriptionsPage() {
           ? 'Your subscription is paused. No charges or deliveries until you resume.'
           : action === 'resume'
           ? 'Welcome back! Your subscription is active again.'
+          : action === 'skip'
+          ? 'Done. That delivery is skipped and you won’t be charged for it.'
           : 'Delivery address updated for your next boxes.'
       );
       setEditing(null);
@@ -120,6 +123,11 @@ export default function CustomerSubscriptionsPage() {
                       ? 'All payment retries failed, so deliveries are on hold. Please check your UPI AutoPay mandate or card, or cancel and subscribe again.'
                       : 'Your last payment didn’t go through. Razorpay is retrying automatically — please make sure your UPI mandate or card has enough balance.'}
                     {s.last_failure_reason ? ` (${s.last_failure_reason})` : ''}
+                  </p>
+                )}
+                {s.status === 'paused' && s.skip_resume_at && (
+                  <p className="mt-4 rounded-md bg-neutral-100 p-3 text-sm">
+                    Skipping the delivery due on {date(s.skipped_charge_at)}. Your subscription resumes automatically on {date(s.skip_resume_at)}.
                   </p>
                 )}
                 {s.cancel_at_cycle_end && !ended && (
@@ -197,6 +205,11 @@ export default function CustomerSubscriptionsPage() {
                         <MapPin className="h-4 w-4" /> Change address
                       </button>
                     )}
+                    {s.status === 'active' && !s.cancel_at_cycle_end && s.next_charge_at && (
+                      <button type="button" onClick={() => act(s, 'skip')} disabled={!!busy} className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-4 py-2 text-sm disabled:opacity-60">
+                        <SkipForward className="h-4 w-4" /> Skip next delivery
+                      </button>
+                    )}
                     {s.status === 'active' && !s.cancel_at_cycle_end && (
                       <button type="button" onClick={() => act(s, 'pause')} disabled={!!busy} className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-4 py-2 text-sm disabled:opacity-60">
                         <PauseCircle className="h-4 w-4" /> Pause
@@ -204,7 +217,7 @@ export default function CustomerSubscriptionsPage() {
                     )}
                     {s.status === 'paused' && (
                       <button type="button" onClick={() => act(s, 'resume')} disabled={!!busy} className="inline-flex items-center gap-1.5 rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-60">
-                        <PlayCircle className="h-4 w-4" /> Resume
+                        <PlayCircle className="h-4 w-4" /> {s.skip_resume_at ? 'Resume now' : 'Resume'}
                       </button>
                     )}
                     {!s.cancel_at_cycle_end && (

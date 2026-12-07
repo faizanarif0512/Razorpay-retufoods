@@ -46,6 +46,8 @@ export interface Subscription {
   last_failure_reason: string | null;
   cancel_at_cycle_end: boolean;
   cancelled_at: string | null;
+  skip_resume_at?: string | null;
+  skipped_charge_at?: string | null;
   created_at: string;
   updated_at: string;
   plan?: SubscriptionPlan;
@@ -243,6 +245,23 @@ export async function updateSubscriptionAddress(subId: string, address: Shipping
     updated_at: new Date().toISOString(),
   }).eq('id', subId));
   return (await getSubscriptionById(subId))!;
+}
+
+// "Skip next delivery" = paused on Razorpay until the day after the skipped charge, then resumed by the daily job.
+export async function setSubscriptionSkip(subId: string, skippedChargeAt: string | null, resumeAt: string | null): Promise<Subscription> {
+  check(await getSupabase().from('subscriptions').update({
+    skipped_charge_at: skippedChargeAt,
+    skip_resume_at: resumeAt,
+    ...(resumeAt ? { status: 'paused' } : {}),
+    updated_at: new Date().toISOString(),
+  }).eq('id', subId));
+  return (await getSubscriptionById(subId))!;
+}
+
+export async function getSubscriptionsDueToResume(now: Date): Promise<Subscription[]> {
+  return check(
+    await getSupabase().from('subscriptions').select(SUB_WITH_PLAN).not('skip_resume_at', 'is', null).lte('skip_resume_at', now.toISOString())
+  ) as Subscription[];
 }
 
 export async function setSubscriptionFlags(subId: string, fields: Partial<Pick<Subscription, 'status' | 'cancel_at_cycle_end'>>): Promise<Subscription> {
