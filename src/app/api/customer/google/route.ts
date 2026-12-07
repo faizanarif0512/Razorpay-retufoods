@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { findOrCreateCustomerOAuth } from '@/lib/db/service';
 import { getSupabase } from '@/lib/db/supabase';
+import { listAddresses } from '@/lib/db/addresses';
 import { createCustomerToken, COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/customer';
 
 // Exchanges a Supabase Auth session (from Google OAuth) for a store customer session.
@@ -23,10 +24,15 @@ export async function POST(req: NextRequest) {
       name: user.user_metadata?.full_name || user.user_metadata?.name || 'Google Customer',
     });
 
+    // Google gives no phone or address, so send the customer to "Complete your profile" until both exist
+    const addresses = await listAddresses(customer.id).catch(() => []);
+    const needsProfile = !customer.phone || addresses.length === 0;
+
     const token = createCustomerToken(customer.id);
     const response = NextResponse.json({
       success: true,
       customer,
+      needsProfile,
       message: 'Signed in with Google successfully',
     });
 

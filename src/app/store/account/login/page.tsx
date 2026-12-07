@@ -44,6 +44,18 @@ function CustomerLoginForm() {
     router.push(target);
     router.refresh();
   };
+  // After Google sign-in, ask for the mobile number and address Google doesn't provide
+  const goAfterGoogle = (needsProfile: boolean) => {
+    if (!needsProfile) return goAfterLogin();
+    let stored: string | null = null;
+    try {
+      stored = sessionStorage.getItem('retu_after_login');
+      sessionStorage.removeItem('retu_after_login');
+    } catch {}
+    const target = safePath(searchParams.get('redirect')) || safePath(stored) || redirect;
+    router.push(`/store/account/complete-profile?next=${encodeURIComponent(target)}`);
+    router.refresh();
+  };
 
   // Mode: 'phone' | 'email'
   const [activeTab, setActiveTab] = useState<'phone' | 'email'>('email');
@@ -143,10 +155,10 @@ function CustomerLoginForm() {
     try {
       const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: response.credential });
       if (error || !data.session) throw error || new Error('Google authentication failed');
-      await exchangeSupabaseSession('/api/customer/google', data.session.access_token);
+      const result = await exchangeSupabaseSession('/api/customer/google', data.session.access_token);
       setSuccessMsg('Signed in with Google successfully!');
       setTimeout(() => {
-        goAfterLogin();
+        goAfterGoogle(!!result.needsProfile);
       }, 500);
     } catch (err: any) {
       setError(err.message || 'Google sign-in error');
@@ -176,7 +188,7 @@ function CustomerLoginForm() {
         const data = await exchangeSupabaseSession('/api/customer/google', session.access_token);
         setSuccessMsg(`Welcome, ${data.customer.name}!`);
         setTimeout(() => {
-          goAfterLogin();
+          goAfterGoogle(!!data.needsProfile);
         }, 500);
       } catch (err: any) {
         setError(err.message || 'Google sign-in error');
