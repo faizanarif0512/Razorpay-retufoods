@@ -31,6 +31,7 @@ export default async function AdminPage() {
       initialOrders={orders}
       initialProducts={products}
       adminEmail={session.email}
+      adminName={session.name}
     />
   );
 }

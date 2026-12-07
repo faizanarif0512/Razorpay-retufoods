@@ -31,13 +31,40 @@ export function AnimatedNumber({ value, format = (n) => String(Math.round(n)) }:
   return <>{format(shown)}</>;
 }
 
+/** Odometer: each digit rolls into place (Indian digit grouping). */
+export function Odometer({ value }: { value: number }) {
+  // Render at 0 first, then roll to the value on the next frame so the transition runs
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setArmed(true)));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const target = Math.max(0, Math.round(Number.isFinite(value) ? value : 0)).toLocaleString('en-IN');
+  const now = armed ? target : target.replace(/\d/g, '0');
+  return (
+    <span className="adm-odo" aria-label={target}>
+      {target.split('').map((ch, i) =>
+        /\d/.test(ch) ? (
+          <span key={`${target.length}-${i}`} className="adm-odo-col" aria-hidden>
+            <span className="adm-odo-strip" style={{ transform: `translateY(-${Number(now[i]) * 10}%)`, transitionDelay: `${i * 35}ms` }}>
+              {'0123456789'.split('').map((d) => <span key={d}>{d}</span>)}
+            </span>
+          </span>
+        ) : (
+          <span key={`${target.length}-${i}`} aria-hidden>{ch}</span>
+        )
+      )}
+    </span>
+  );
+}
+
 /** Floating dock for the existing tab buttons, with a sliding active indicator. */
 export function TabDock({ activeKey, children }: { activeKey: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<{ x: number; w: number } | null>(null);
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const measure = () => {
     const el = ref.current?.querySelector<HTMLElement>('.adm-tab.is-active');
-    if (el) setBox({ x: el.offsetLeft, w: el.offsetWidth });
+    if (el) setBox({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
   };
   useLayoutEffect(measure, [activeKey]);
   useEffect(() => {
@@ -49,7 +76,7 @@ export function TabDock({ activeKey, children }: { activeKey: string; children: 
       <span
         className="adm-dock-indicator"
         aria-hidden
-        style={{ transform: `translateX(${box?.x ?? 0}px)`, width: box?.w ?? 0, opacity: box ? 1 : 0 }}
+        style={{ transform: `translate(${box?.x ?? 0}px, ${box?.y ?? 0}px)`, width: box?.w ?? 0, height: box?.h ?? 0, opacity: box ? 1 : 0 }}
       />
       {children}
     </div>

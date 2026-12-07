@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminSettingsPanel from './AdminSettingsPanel';
-import { AnimatedNumber, TabDock } from './AdminUi';
+import { TabDock } from './AdminUi';
+import AdminOverview from './AdminOverview';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -38,6 +39,7 @@ interface AdminDashboardClientProps {
   initialOrders: Order[];
   initialProducts: Product[];
   adminEmail: string;
+  adminName?: string;
 }
 
 export default function AdminDashboardClient({
@@ -45,6 +47,7 @@ export default function AdminDashboardClient({
   initialOrders,
   initialProducts,
   adminEmail,
+  adminName,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'subscriptions' | 'products' | 'batches' | 'locations' | 'settings'>('overview');
@@ -268,29 +271,30 @@ export default function AdminDashboardClient({
   };
 
   return (
-    <div className="admin-ui min-h-screen pb-16">
+    <div className="admin-ui adm-shell min-h-screen pb-16">
       
       {/* Top Admin Header */}
-      <div className="adm-header sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <aside className="adm-header adm-side sticky top-0 z-30">
+        <div className="adm-head-row max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <div className="adm-brand flex items-center gap-3">
             <span className="adm-brand-mark" aria-hidden>R</span>
             <span className="font-semibold text-[15px] text-retu-charcoal tracking-tight">Retü Foods</span>
             <span className="adm-chip">Admin Portal</span>
           </div>
 
-          <div className="flex items-center gap-4 text-xs">
+          <div className="adm-profile flex items-center gap-4 text-xs">
+            <span className="adm-avatar" aria-hidden>{(adminName || adminEmail || 'A').charAt(0).toUpperCase()}</span>
             <span
-              className={`flex items-center gap-1.5 font-semibold ${isLive ? 'text-emerald-600' : 'text-gray-400'}`}
+              className={`adm-live flex items-center gap-1.5 font-semibold ${isLive ? 'text-emerald-600' : 'text-gray-400'}`}
               title={isLive ? 'Orders update in real time' : 'Connecting to live updates…'}
             >
               <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-emerald-500 animate-pulse' : 'bg-gray-300'}`} />
               {isLive ? 'Live' : 'Offline'}
             </span>
-            <span className="text-gray-500 hidden sm:inline">{adminEmail}</span>
+            <span className="adm-email text-gray-500 hidden sm:inline">{adminEmail}</span>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-retu-border text-gray-700 hover:bg-gray-100 transition-colors"
+              className="adm-signout flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-retu-border text-gray-700 hover:bg-gray-100 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -299,7 +303,8 @@ export default function AdminDashboardClient({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 adm-dock-wrap">
+        <div className="adm-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 adm-dock-wrap">
+          <p className="adm-nav-label">Workspace</p>
           <TabDock activeKey={activeTab}>
           <button
             onClick={() => setActiveTab('overview')}
@@ -375,10 +380,10 @@ export default function AdminDashboardClient({
           </button>
           </TabDock>
         </div>
-      </div>
+      </aside>
 
       {statusMessage && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        <div className="adm-main max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-semibold flex items-center gap-2">
             <Check className="w-4 h-4" />
             <span>{statusMessage}</span>
@@ -387,7 +392,7 @@ export default function AdminDashboardClient({
       )}
 
       {/* Main Tab Content */}
-      <div key={activeTab} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 adm-enter">
+      <main key={activeTab} className="adm-main max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 adm-enter">
         
         {/* ================= OVERVIEW TAB ================= */}
         {activeTab === 'subscriptions' && <AdminSubscriptionsPanel />}
@@ -396,129 +401,18 @@ export default function AdminDashboardClient({
         {activeTab === 'settings' && <AdminSettingsPanel />}
 
         {activeTab === 'overview' && (
-          <div className="space-y-8">
-            
-            {/* Cancellation Requests Action Callout */}
-            {initialStats.cancellationRequestsCount > 0 && (
-              <div className="p-5 bg-amber-50 rounded-2xl border-2 border-amber-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-black text-sm shrink-0">
-                    {initialStats.cancellationRequestsCount}
-                  </div>
-                  <div>
-                    <h4 className="font-extrabold text-amber-950 text-sm">
-                      {initialStats.cancellationRequestsCount} Cancellation & Refund {initialStats.cancellationRequestsCount === 1 ? 'Request' : 'Requests'} Awaiting Review
-                    </h4>
-                    <p className="text-xs text-amber-800 mt-0.5">
-                      Customers requested cancellation. Verify cold-chain dispatch status before approving Razorpay refund or declining.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    setOrderStatusFilter('cancellation_requested');
-                    setActiveTab('orders');
-                    fetch(`/api/admin/orders?status=cancellation_requested&search=${encodeURIComponent(orderSearch)}`)
-                      .then((r) => r.json())
-                      .then((d) => d.success && setOrders(d.orders));
-                  }}
-                  className="px-4 py-2 bg-amber-800 text-white font-bold text-xs rounded-xl hover:bg-amber-900 transition-colors whitespace-nowrap"
-                >
-                  Review Requests
-                </button>
-              </div>
-            )}
-
-            {/* KPI Metrics */}
-            <div className="adm-bento grid grid-cols-2 md:grid-cols-5 gap-4">
-              <div className="adm-metric adm-metric--primary col-span-2 p-6 bg-white rounded-2xl border border-retu-border shadow-xs">
-                <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Reconciled Sales</span>
-                <p className="adm-metric-value text-retu-charcoal mt-2">
-                  ₹<AnimatedNumber value={(initialStats.grossSalesPaise || 0) / 100} format={(n) => Math.round(n).toLocaleString('en-IN')} />
-                </p>
-                <p className="text-[10px] text-emerald-600 mt-1 font-medium">Verified Paid Revenue</p>
-              </div>
-
-              <div className="adm-metric p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
-                <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Total Orders</span>
-                <p className="adm-metric-value text-retu-charcoal mt-2">
-                  <AnimatedNumber value={initialStats.totalOrders || 0} />
-                </p>
-                <p className="text-[10px] text-gray-400 mt-1">{initialStats.pendingOrders || 0} pending payment</p>
-              </div>
-
-              <div className="adm-metric p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
-                <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Awaiting Dispatch</span>
-                <p className="adm-metric-value text-retu-charcoal mt-2">
-                  <AnimatedNumber value={initialStats.awaitingFulfilment || 0} />
-                </p>
-                <p className="text-[10px] text-amber-600 mt-1 font-medium">Paid orders to pack</p>
-              </div>
-
-              <div className="adm-metric col-span-2 md:col-span-1 p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
-                <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Low Stock Alerts</span>
-                <p className="adm-metric-value text-retu-charcoal mt-2">
-                  <AnimatedNumber value={initialStats.lowStockVariants?.length || 0} />
-                </p>
-                <p className="text-[10px] text-red-500 mt-1 font-medium">Variants under 15 units</p>
-              </div>
-            </div>
-
-            {/* Low stock alerts callout if any */}
-            {initialStats.lowStockVariants?.length > 0 && (
-              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200">
-                <h3 className="font-bold text-xs text-amber-900 flex items-center gap-1.5 mb-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-600" />
-                  <span>Inventory Threshold Warning: The following items need restock</span>
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
-                  {initialStats.lowStockVariants.map((v: any) => (
-                    <div key={v.id} className="p-2 bg-white rounded-lg border border-amber-100 flex justify-between">
-                      <span className="text-gray-700 font-medium">{v.product_name} ({v.variant_name})</span>
-                      <strong className="text-red-600">{v.stock_quantity} left</strong>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Recent Orders List */}
-            <div className="bg-white rounded-2xl border border-retu-border shadow-xs overflow-hidden">
-              <div className="p-5 border-b border-gray-100 flex justify-between items-center">
-                <h3 className="font-bold text-sm text-retu-charcoal">Recent Customer Orders</h3>
-                <button
-                  onClick={() => setActiveTab('orders')}
-                  className="text-xs font-bold text-retu-pink hover:underline"
-                >
-                  View All Orders →
-                </button>
-              </div>
-
-              <div className="divide-y divide-gray-100">
-                {(initialStats.recentOrders || []).map((o: any) => (
-                  <div key={o.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <strong className="text-retu-charcoal">{o.order_reference}</strong>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${
-                          o.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'
-                        }`}>
-                          {o.payment_status}
-                        </span>
-                      </div>
-                      <p className="text-gray-500 mt-0.5">{o.customer_name} ({o.customer_email})</p>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                      <span className="font-bold text-retu-charcoal">₹{(o.total_paise / 100).toFixed(0)}</span>
-                      <span className="text-gray-400 capitalize">{o.fulfilment_status}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          </div>
+          <AdminOverview
+            initialStats={initialStats}
+            adminName={adminName || adminEmail}
+            onReviewCancellations={() => {
+              setOrderStatusFilter('cancellation_requested');
+              setActiveTab('orders');
+              fetch(`/api/admin/orders?status=cancellation_requested&search=${encodeURIComponent(orderSearch)}`)
+                .then((r) => r.json())
+                .then((d) => d.success && setOrders(d.orders));
+            }}
+            onViewOrders={() => setActiveTab('orders')}
+          />
         )}
 
         {/* ================= ORDERS TAB ================= */}
@@ -1305,7 +1199,7 @@ export default function AdminDashboardClient({
           </div>
         )}
 
-      </div>
+      </main>
     </div>
   );
 }
