@@ -49,13 +49,9 @@ function CompleteProfileForm() {
         router.replace(next);
         return;
       }
+      // Every field starts empty: the customer types their own details
       setEmail(c.email);
       setHasAddress(has);
-      setF((prev) => ({
-        ...prev,
-        name: c.name && c.name !== 'Google Customer' ? c.name : '',
-        phone: (c.phone || '').replace(/^\+91/, ''),
-      }));
       setLoadingPage(false);
     })();
   }, [router, next]);
@@ -65,6 +61,7 @@ function CompleteProfileForm() {
     const pin = f.postal_code.trim();
     if (!/^\d{6}$/.test(pin)) {
       setPinNote(null);
+      setF((prev) => (prev.city || prev.state ? { ...prev, city: '', state: '' } : prev));
       return;
     }
     let cancelled = false;
@@ -73,10 +70,12 @@ function CompleteProfileForm() {
       .then((d) => {
         if (cancelled || !d?.success) return;
         if (!d.valid) {
+          setF((prev) => ({ ...prev, city: '', state: '' }));
           setPinNote('This PIN code doesn’t look right. Please check it.');
           return;
         }
-        setF((prev) => ({ ...prev, city: prev.city || d.city || '', state: prev.state || d.state || '' }));
+        // Always follow the latest PIN, so changing it updates city and state too
+        setF((prev) => ({ ...prev, city: d.city || '', state: d.state || '' }));
         setPinNote(d.serviceable ? null : 'We don’t deliver to this PIN code yet. You can still save it.');
       })
       .catch(() => {});
@@ -151,10 +150,10 @@ function CompleteProfileForm() {
           </div>
         )}
 
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} autoComplete="off" className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Full name</label>
-            <input required value={f.name} onChange={set('name')} autoComplete="name" className={inputCls} />
+            <input required value={f.name} onChange={set('name')} autoComplete="off" className={inputCls} />
           </div>
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Mobile number</label>
@@ -168,7 +167,7 @@ function CompleteProfileForm() {
                 title="10-digit Indian mobile number"
                 value={f.phone}
                 onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                autoComplete="tel-national"
+                autoComplete="off"
                 className={`${inputCls} rounded-l-none`}
               />
             </div>
@@ -186,27 +185,27 @@ function CompleteProfileForm() {
                   pattern="[0-9]{6}"
                   value={f.postal_code}
                   onChange={(e) => setF({ ...f, postal_code: e.target.value.replace(/\D/g, '').slice(0, 6) })}
-                  autoComplete="postal-code"
+                  autoComplete="off"
                   className={inputCls}
                 />
                 {pinNote && <p className="mt-1 text-[11px] text-amber-700">{pinNote}</p>}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Flat, house no., building</label>
-                <input required value={f.address_line1} onChange={set('address_line1')} autoComplete="address-line1" className={inputCls} />
+                <input required value={f.address_line1} onChange={set('address_line1')} autoComplete="off" className={inputCls} />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Area, street, landmark (optional)</label>
-                <input value={f.address_line2} onChange={set('address_line2')} autoComplete="address-line2" className={inputCls} />
+                <input value={f.address_line2} onChange={set('address_line2')} autoComplete="off" className={inputCls} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">City</label>
-                  <input required value={f.city} onChange={set('city')} autoComplete="address-level2" className={inputCls} />
+                  <input required value={f.city} onChange={set('city')} autoComplete="off" className={inputCls} />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">State</label>
-                  <input required value={f.state} onChange={set('state')} autoComplete="address-level1" className={inputCls} />
+                  <input required value={f.state} onChange={set('state')} autoComplete="off" className={inputCls} />
                 </div>
               </div>
             </>
