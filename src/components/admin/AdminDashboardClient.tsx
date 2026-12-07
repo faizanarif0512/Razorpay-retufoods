@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import AdminSettingsPanel from './AdminSettingsPanel';
 import { TabDock } from './AdminUi';
 import AdminOverview from './AdminOverview';
+import OrderExportModal from './OrderExportModal';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -56,6 +57,7 @@ export default function AdminDashboardClient({
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('all');
+  const [showExport, setShowExport] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [carrierInput, setCarrierInput] = useState('');
   const [trackingInput, setTrackingInput] = useState('');
@@ -294,9 +296,11 @@ export default function AdminDashboardClient({
             <span className="adm-email text-gray-500 hidden sm:inline">{adminEmail}</span>
             <button
               onClick={handleLogout}
+              title="Sign out"
+              aria-label="Sign out"
               className="adm-signout flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-retu-border text-gray-700 hover:bg-gray-100 transition-colors"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5" aria-hidden />
               <span>Sign Out</span>
             </button>
           </div>
@@ -465,8 +469,18 @@ export default function AdminDashboardClient({
                 >
                   <RefreshCw className="w-4 h-4" />
                 </button>
+
+                <button
+                  onClick={() => setShowExport(true)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-retu-pink text-white text-xs font-semibold hover:opacity-90 whitespace-nowrap"
+                  title="Export orders to CSV or Excel"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Order export
+                </button>
               </div>
             </div>
+            {showExport && <OrderExportModal onClose={() => setShowExport(false)} />}
 
             {/* Orders Table */}
             <div className="bg-white rounded-2xl border border-retu-border overflow-hidden shadow-xs">

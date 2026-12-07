@@ -33,10 +33,10 @@ const SUB_STATUS: Record<string, { label: string; color: string }> = {
   authenticated: { label: 'Starting', color: CHART.pinkSoft },
   paused: { label: 'Paused', color: CHART.mango },
   pending: { label: 'Payment retrying', color: CHART.plum },
-  halted: { label: 'Halted', color: '#C2410C' },
+  halted: { label: 'Halted', color: '#7A1030' },
   cancelled: { label: 'Cancelled', color: CHART.grey },
   completed: { label: 'Completed', color: CHART.sage },
-  expired: { label: 'Expired', color: '#D6D1C8' },
+  expired: { label: 'Expired', color: '#F3DCE2' },
 };
 
 function Delta({ value, suffix = 'vs previous period' }: { value: number | null; suffix?: string }) {

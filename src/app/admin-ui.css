@@ -419,10 +419,11 @@
     grid-column: 1;
     grid-row: 1 / span 3;
     position: sticky;
-    top: 14px;
+    top: calc(var(--adm-site-header, 82px) + 14px);
     margin: 14px 0 14px 14px;
-    height: calc(100vh - 28px);
-    max-height: 860px;
+    height: calc(100vh - var(--adm-site-header, 82px) - 28px);
+    height: calc(100dvh - var(--adm-site-header, 82px) - 28px);
+    min-height: 380px;
     display: flex;
     flex-direction: column;
     border: 1px solid rgba(255, 255, 255, 0.6);
@@ -435,15 +436,16 @@
   .admin-ui .adm-side .adm-head-row {
     display: contents;
   }
-  .admin-ui .adm-side .adm-brand { order: 1; padding: 20px 18px 8px; max-width: none; }
-  .admin-ui .adm-side .adm-nav { order: 2; flex: 1; padding: 10px 12px; max-width: none; margin: 0; overflow-y: auto; }
+  .admin-ui .adm-side .adm-brand { order: 1; flex-shrink: 0; padding: clamp(12px, 2.2vh, 20px) 18px 4px; max-width: none; }
+  .admin-ui .adm-side .adm-nav { order: 2; flex: 1 1 auto; min-height: 0; padding: clamp(4px, 1vh, 10px) 12px; max-width: none; margin: 0; overflow-y: auto; scrollbar-width: none; }
   .admin-ui .adm-side .adm-profile {
     order: 3;
-    margin: 10px;
-    padding: 12px;
+    flex-shrink: 0;
+    margin: 8px 10px 10px;
+    padding: 10px;
     display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-areas: 'av email' 'av live' 'out out';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'av email out' 'av live out';
     column-gap: 10px;
     row-gap: 2px;
     border-radius: 16px;
@@ -467,7 +469,8 @@
   }
   .admin-ui .adm-side .adm-email { grid-area: email; display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--adm-ink); font-size: 12px; }
   .admin-ui .adm-side .adm-live { grid-area: live; font-size: 11px; }
-  .admin-ui .adm-side .adm-signout { grid-area: out; margin-top: 10px; justify-content: center; width: 100%; }
+  .admin-ui .adm-side .adm-signout { grid-area: out; align-self: center; padding: 8px; }
+  .admin-ui .adm-side .adm-signout span { display: none; }
   .admin-ui .adm-side .adm-nav-label {
     display: block;
     margin: 4px 10px 8px;
@@ -489,7 +492,8 @@
     backdrop-filter: none;
     overflow: visible;
   }
-  .admin-ui .adm-side .adm-tab { height: 40px; padding: 0 12px; font-size: 13px; }
+  .admin-ui .adm-side .adm-tab { height: clamp(32px, 4.6vh, 40px); flex-shrink: 0; padding: 0 12px; font-size: 13px; }
+  .admin-ui .adm-side .adm-nav-label { margin-top: 0; margin-bottom: clamp(4px, 0.8vh, 8px); }
   .admin-ui .adm-side .adm-dock-indicator { box-shadow: 0 1px 2px rgba(23, 18, 12, 0.06), 0 10px 20px -12px rgba(238, 23, 69, 0.45); }
   .admin-ui .adm-side .adm-dock-indicator::before {
     content: '';
