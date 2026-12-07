@@ -1,3 +1,4 @@
+import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse } from 'next/server';
 import { checkPincode, NOT_SERVICEABLE_MESSAGE } from '@/lib/db/pincodes';
 import { rememberAddress } from '@/lib/db/addresses';
@@ -9,6 +10,8 @@ import { getSupabase } from '@/lib/db/supabase';
 // Starts a subscription checkout: saves a pending subscription and returns the Razorpay
 // subscription id that the browser opens in Razorpay Checkout to set up the mandate.
 export async function POST(req: NextRequest) {
+  const closed = await comingSoonBlock(req);
+  if (closed) return closed;
   try {
     const customer = await getCustomerFromRequest(req);
     if (!customer) {

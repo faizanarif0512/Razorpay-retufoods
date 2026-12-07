@@ -1,3 +1,4 @@
+import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { checkPincode, NOT_SERVICEABLE_MESSAGE } from '@/lib/db/pincodes';
 import { rememberAddress } from '@/lib/db/addresses';
@@ -16,6 +17,8 @@ import { isFirstTimeBuyer } from '@/lib/db/subscriptions';
 import { getSupabase } from '@/lib/db/supabase';
 
 export async function POST(req: NextRequest) {
+  const closed = await comingSoonBlock(req);
+  if (closed) return closed;
   try {
     const body = await req.json();
 

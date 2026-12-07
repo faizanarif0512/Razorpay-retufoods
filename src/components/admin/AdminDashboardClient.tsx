@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import AdminSettingsPanel from './AdminSettingsPanel';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -22,6 +23,7 @@ import {
   RotateCcw,
   X,
   AlertCircle,
+  Store,
 } from 'lucide-react';
 import { Order, Product } from '@/types';
 import AdminSubscriptionsPanel from './AdminSubscriptionsPanel';
@@ -44,7 +46,7 @@ export default function AdminDashboardClient({
   adminEmail,
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'subscriptions' | 'products' | 'batches' | 'locations'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'subscriptions' | 'products' | 'batches' | 'locations' | 'settings'>('overview');
 
   // Orders State
   const [orders, setOrders] = useState<Order[]>(initialOrders);
@@ -372,6 +374,18 @@ export default function AdminDashboardClient({
             <MapPin className="w-4 h-4" />
             <span>Location Settings</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`py-3 flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === 'settings'
+                ? 'border-retu-charcoal text-retu-charcoal'
+                : 'border-transparent text-gray-400 hover:text-gray-700'
+            }`}
+          >
+            <Store className="w-4 h-4" />
+            <span>Settings</span>
+          </button>
         </div>
       </div>
 
@@ -391,6 +405,7 @@ export default function AdminDashboardClient({
         {activeTab === 'subscriptions' && <AdminSubscriptionsPanel />}
         {activeTab === 'batches' && <AdminBatchesPanel />}
         {activeTab === 'locations' && <AdminLocationsPanel />}
+        {activeTab === 'settings' && <AdminSettingsPanel />}
 
         {activeTab === 'overview' && (
           <div className="space-y-8">

@@ -1,9 +1,12 @@
+import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createCustomer } from '@/lib/db/service';
 import { createCustomerToken, COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/customer';
 import { sendCustomerWelcomeEmail } from '@/lib/notifications/email';
 
 export async function POST(req: NextRequest) {
+  const closed = await comingSoonBlock(req);
+  if (closed) return closed;
   try {
     const body = await req.json();
     const { name, email, phone, password, address_line1, address_line2, city, state, postal_code } = body;

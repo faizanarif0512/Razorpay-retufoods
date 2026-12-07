@@ -1,3 +1,4 @@
+import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse } from 'next/server';
 import { findOrCreateCustomerOAuth, hasRealPhone } from '@/lib/db/service';
 import { getSupabase } from '@/lib/db/supabase';
@@ -7,6 +8,8 @@ import { createCustomerToken, COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from '@/lib
 // Exchanges a Supabase Auth session (from Google OAuth) for a store customer session.
 // The access token is verified with Supabase, so the email cannot be spoofed by the client.
 export async function POST(req: NextRequest) {
+  const closed = await comingSoonBlock(req);
+  if (closed) return closed;
   try {
     const { accessToken } = await req.json();
     if (!accessToken) {

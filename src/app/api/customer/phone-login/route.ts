@@ -1,3 +1,4 @@
+import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse } from 'next/server';
 import { findOrCreateCustomerPhone } from '@/lib/db/service';
 import { getSupabase } from '@/lib/db/supabase';
@@ -6,6 +7,8 @@ import { createCustomerToken, COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from '@/lib
 // The browser sends and verifies the SMS OTP with Supabase Auth, then posts the resulting
 // access token here. The phone number is taken from the verified Supabase user, never the request.
 export async function POST(req: NextRequest) {
+  const closed = await comingSoonBlock(req);
+  if (closed) return closed;
   try {
     const { accessToken, name } = await req.json();
     if (!accessToken) {
