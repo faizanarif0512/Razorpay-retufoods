@@ -27,6 +27,9 @@ export default function CheckoutPage() {
     state?: string;
     postal_code?: string;
   } | null>(null);
+  // One email ↔ one mobile number: a signed-in customer's saved number can't be changed at checkout
+  const lockedDigits = String(customer?.phone || '').replace(/\D/g, '').slice(-10);
+  const phoneLocked = !!customer && /^[6-9]\d{9}$/.test(lockedDigits) && lockedDigits !== '9999999999';
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [isExistingAccount, setIsExistingAccount] = useState(false);
 
@@ -91,7 +94,7 @@ export default function CheckoutPage() {
               ...prev,
               customer_name: data.customer.name || '',
               customer_email: data.customer.email || '',
-              customer_phone: data.customer.phone || '',
+              customer_phone: String(data.customer.phone || '').replace(/\D/g, '').slice(-10).replace(/^9999999999$/, ''),
               shipping_address_line1: data.customer.address_line1 || prev.shipping_address_line1,
               shipping_address_line2: data.customer.address_line2 || prev.shipping_address_line2,
               shipping_city: data.customer.city || prev.shipping_city,
@@ -424,8 +427,12 @@ export default function CheckoutPage() {
                       placeholder="e.g. 9876543210"
                       value={formData.customer_phone}
                       onChange={handleInputChange}
-                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-retu-border rounded-lg text-xs text-retu-charcoal focus:bg-white focus:outline-none focus:border-retu-charcoal transition-colors"
+                      readOnly={phoneLocked}
+                      className={`w-full px-3.5 py-2.5 bg-gray-50 border border-retu-border rounded-lg text-xs text-retu-charcoal focus:bg-white focus:outline-none focus:border-retu-charcoal transition-colors ${phoneLocked ? 'text-gray-500' : ''}`}
                     />
+                    {phoneLocked && (
+                      <p className="mt-1 text-[11px] text-gray-500">Linked to your account. It can’t be changed here.</p>
+                    )}
                   </div>
 
                   {!customer && (
@@ -463,7 +470,8 @@ export default function CheckoutPage() {
                     setFormData((prev) => ({
                       ...prev,
                       customer_name: prev.customer_name || a.name,
-                      customer_phone: a.phone || prev.customer_phone,
+                      // The account's own mobile number is locked; only fill it if the account has none yet
+                      customer_phone: phoneLocked ? prev.customer_phone : a.phone || prev.customer_phone,
                       shipping_address_line1: a.address_line1,
                       shipping_address_line2: a.address_line2 || '',
                       shipping_city: a.city,

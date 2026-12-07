@@ -23,6 +23,7 @@ function CompleteProfileForm() {
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [hasAddress, setHasAddress] = useState(false);
+  const [hasPhone, setHasPhone] = useState(false);
   const [pinNote, setPinNote] = useState<string | null>(null);
   const [f, setF] = useState({
     name: '',
@@ -45,13 +46,17 @@ function CompleteProfileForm() {
       const c = me.customer;
       const addr = await fetch('/api/customer/addresses').then((r) => r.json()).catch(() => null);
       const has = (addr?.addresses?.length || 0) > 0;
-      if (c.phone && has) {
+      const digits = String(c.phone || '').replace(/\D/g, '').slice(-10);
+      const phoneSet = /^[6-9]\d{9}$/.test(digits) && digits !== '9999999999';
+      if (phoneSet && has) {
         router.replace(next);
         return;
       }
       // Every field starts empty: the customer types their own details
       setEmail(c.email);
       setHasAddress(has);
+      setHasPhone(phoneSet);
+      if (phoneSet) setF((prev) => ({ ...prev, phone: digits }));
       setLoadingPage(false);
     })();
   }, [router, next]);
@@ -139,7 +144,7 @@ function CompleteProfileForm() {
           </Link>
           <h1 className="text-2xl font-extrabold text-retu-charcoal tracking-tight mt-1">Complete your profile</h1>
           <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
-            Signed in as {email}. Add your mobile number{hasAddress ? '' : ' and delivery address'} so we can deliver your chilled orders.
+            Signed in as {email}. Add your {hasPhone ? 'delivery address' : hasAddress ? 'mobile number' : 'mobile number and delivery address'} so we can deliver your chilled orders.
           </p>
         </div>
 
@@ -166,11 +171,17 @@ function CompleteProfileForm() {
                 pattern="[6-9][0-9]{9}"
                 title="10-digit Indian mobile number"
                 value={f.phone}
+                readOnly={hasPhone}
                 onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                 autoComplete="off"
-                className={`${inputCls} rounded-l-none`}
+                className={`${inputCls} rounded-l-none ${hasPhone ? 'text-gray-500' : ''}`}
               />
             </div>
+            <p className="mt-1 text-[11px] text-gray-500">
+              {hasPhone
+                ? 'This number is linked to your account and can’t be changed.'
+                : 'Each mobile number can be linked to only one account, and can’t be changed later.'}
+            </p>
           </div>
 
           {!hasAddress && (

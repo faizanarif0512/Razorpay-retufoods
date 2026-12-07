@@ -72,6 +72,6 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('[SUBSCRIPTION CREATE ERROR]', err);
     const message = err?.error?.description || err?.message || 'Could not start the subscription';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return NextResponse.json({ success: false, error: message }, { status: err?.status === 409 ? 409 : 500 });
   }
 }

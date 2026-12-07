@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { findOrCreateCustomerOAuth } from '@/lib/db/service';
+import { findOrCreateCustomerOAuth, hasRealPhone } from '@/lib/db/service';
 import { getSupabase } from '@/lib/db/supabase';
 import { listAddresses } from '@/lib/db/addresses';
 import { createCustomerToken, COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/customer';
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 
     // Google gives no phone or address, so send the customer to "Complete your profile" until both exist
     const addresses = await listAddresses(customer.id).catch(() => []);
-    const needsProfile = !customer.phone || addresses.length === 0;
+    const needsProfile = !hasRealPhone(customer) || addresses.length === 0;
 
     const token = createCustomerToken(customer.id);
     const response = NextResponse.json({

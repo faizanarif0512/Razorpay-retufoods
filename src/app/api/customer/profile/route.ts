@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
-import { updateCustomerProfile } from '@/lib/db/service';
+import { updateCustomerProfile, PhoneLockError } from '@/lib/db/service';
 
 // Saves the signed-in customer's name and mobile number (used by "Complete your profile").
 export async function PATCH(req: NextRequest) {
@@ -17,6 +17,7 @@ export async function PATCH(req: NextRequest) {
     const updated = await updateCustomerProfile(customer.id, { name, phone: `+91${digits}` });
     return NextResponse.json({ success: true, customer: updated });
   } catch (err: any) {
+    if (err instanceof PhoneLockError) return NextResponse.json({ success: false, error: err.message }, { status: 409 });
     console.error('[PROFILE UPDATE ERROR]', err);
     return NextResponse.json({ success: false, error: 'Could not save your details' }, { status: 500 });
   }

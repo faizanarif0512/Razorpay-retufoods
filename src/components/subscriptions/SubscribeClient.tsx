@@ -51,6 +51,8 @@ export default function SubscribeClient() {
     hasSubscription: false,
   });
   const [selected, setSelected] = useState<string>('plan_2wk');
+  // One email ↔ one mobile number: an account's saved number can't be changed here
+  const [phoneLocked, setPhoneLocked] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', address_line1: '', address_line2: '', city: 'Bengaluru', state: 'Karnataka', postal_code: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,9 +68,11 @@ export default function SubscribeClient() {
         setEligibility(data.eligibility);
         if (data.plans[0]) setSelected(data.plans[0].id);
         if (data.customer) {
+          const d = String(data.customer.phone || '').replace(/\D/g, '').slice(-10);
+          setPhoneLocked(/^[6-9]\d{9}$/.test(d) && d !== '9999999999');
           setForm((f) => ({
             name: data.customer.name || f.name,
-            phone: data.customer.phone || f.phone,
+            phone: String(data.customer.phone || '').replace(/\D/g, '').slice(-10).replace(/^9999999999$/, '') || f.phone,
             address_line1: data.customer.address_line1 || f.address_line1,
             address_line2: data.customer.address_line2 || f.address_line2,
             city: data.customer.city || f.city,
@@ -284,7 +288,7 @@ export default function SubscribeClient() {
                   }
                 />
                 <Field label="Full name" value={form.name} onChange={set('name')} required />
-                <Field label="Mobile number" type="tel" value={form.phone} onChange={set('phone')} required />
+                <Field label={phoneLocked ? 'Mobile number (linked to your account)' : 'Mobile number'} type="tel" value={form.phone} onChange={set('phone')} readOnly={phoneLocked} required />
                 <Field label="Address line 1" value={form.address_line1} onChange={set('address_line1')} required />
                 <Field label="Address line 2 (optional)" value={form.address_line2} onChange={set('address_line2')} />
                 <div className="grid gap-4 sm:grid-cols-2">

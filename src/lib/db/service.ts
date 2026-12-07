@@ -290,6 +290,39 @@ export async function getOrdersByCustomerEmail(email: string): Promise<Order[]> 
 }
 
 // --- CUSTOMER ACCOUNT SERVICES ---
+
+// One email ↔ one mobile number. Once an account has a real mobile number it is locked:
+// the number can't be moved to another account, and the account can't switch numbers.
+const PLACEHOLDER_PHONE = '9999999999';
+
+export class PhoneLockError extends Error {
+  status = 409;
+}
+
+/** 10-digit Indian mobile, or '' if missing, invalid or the old Google placeholder */
+export function normalizePhone(phone?: string | null): string {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  if (!/^\d{10}$/.test(d) || d === PLACEHOLDER_PHONE) return '';
+  return d;
+}
+
+export function hasRealPhone(customer: Pick<Customer, 'phone'> | null | undefined): boolean {
+  return !!normalizePhone(customer?.phone);
+}
+
+async function assertPhoneFree(digits: string, exceptCustomerId?: string): Promise<void> {
+  let q = getSupabase().from('customers').select('id').or(`phone.eq.${digits},phone.eq.+91${digits}`).limit(1);
+  if (exceptCustomerId) q = q.neq('id', exceptCustomerId);
+  const rows = check(await q) as any[];
+  if (rows.length > 0) {
+    throw new PhoneLockError(
+      'This mobile number is already linked to another account. Please sign in with that account, or use a different number.'
+    );
+  }
+}
+
 export async function createCustomer(data: {
   name: string;
   email: string;
@@ -309,6 +342,9 @@ export async function createCustomer(data: {
     throw new Error('An account with this email address already exists. Please log in.');
   }
 
+  const phoneDigits = normalizePhone(data.phone);
+  if (phoneDigits) await assertPhoneFree(phoneDigits);
+
   const { hash, salt } = hashPassword(data.password);
   return check(
     await getSupabase().from('customers').insert({
@@ -317,7 +353,7 @@ export async function createCustomer(data: {
       password_hash: hash,
       password_salt: salt,
       name: data.name.trim(),
-      phone: data.phone.trim(),
+      phone: phoneDigits ? `+91${phoneDigits}` : null,
       address_line1: data.address_line1?.trim() || null,
       address_line2: data.address_line2?.trim() || null,
       city: data.city?.trim() || null,
@@ -419,7 +455,7 @@ export async function findOrCreateCustomerOAuth(params: {
   const customer = await getCustomerByEmail(normalizedEmail);
 
   if (customer) {
-    if (params.phone && (!customer.phone || customer.phone === '9999999999')) {
+    if (params.phone && !hasRealPhone(customer)) {
       return (await updateCustomerProfile(customer.id, { phone: params.phone }))!;
     }
     return customer;
@@ -429,7 +465,7 @@ export async function findOrCreateCustomerOAuth(params: {
   return createCustomer({
     name: params.name || 'Customer',
     email: normalizedEmail,
-    phone: params.phone || '9999999999',
+    phone: params.phone || '',
     password: `OAuth_${crypto.randomBytes(16).toString('hex')}!`,
   });
 }
@@ -462,6 +498,20 @@ export async function updateCustomerProfile(id: string, data: Partial<Customer>)
   const fields: Record<string, any> = {};
   for (const [k, v] of Object.entries(data)) {
     if (allowed.includes(k) && v !== undefined) fields[k] = v;
+  }
+  if ('phone' in fields) {
+    const next = normalizePhone(fields.phone);
+    const current = normalizePhone((await getCustomerById(id))?.phone);
+    delete fields.phone;
+    if (next && current && next !== current) {
+      throw new PhoneLockError(
+        'Your account is linked to a different mobile number, which cannot be changed here. Please use that number, or contact support to change it.'
+      );
+    }
+    if (next && !current) {
+      await assertPhoneFree(next, id);
+      fields.phone = `+91${next}`;
+    }
   }
   if (Object.keys(fields).length > 0) {
     check(await getSupabase().from('customers').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', id));
