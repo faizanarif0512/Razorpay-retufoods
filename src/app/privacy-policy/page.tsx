@@ -76,6 +76,21 @@ const sections: LegalSection[] = [
     ],
   },
   {
+    title: '4A. Google user data (Sign in with Google)',
+    blocks: [
+      { p: 'If you choose "Continue with Google", we ask Google only for your basic profile: your **name**, **email address** and **profile picture** (the openid, email and profile scopes). We do not request access to your Gmail, Google Drive, contacts, calendar or any other Google data, and we never receive your Google password.' },
+      {
+        ul: [
+          '**How we use it:** only to create your Retü account or sign you in to it, to show your name in your account, and to send you order, invoice and account emails at that address.',
+          '**Sharing:** we do not sell Google user data, do not use it for advertising, and do not share it with anyone except the service providers that run your account for us (Supabase, which stores it in Mumbai, India, and Vercel, which hosts the Site), under the safeguards in this policy.',
+          '**Storage and protection:** it is stored with your Retü account, encrypted in transit, with access limited to staff who need it (section 6).',
+          '**Retention and deletion:** we keep it while your account is open and as set out in section 6. You can ask us to delete your account and this data at any time by emailing [privacy@retufoods.com](mailto:privacy@retufoods.com), and you can remove Retü\'s access at any time from your Google Account at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).',
+        ],
+      },
+      { p: 'Our use of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.' },
+    ],
+  },
+  {
     title: '5. Who we share your personal data with',
     blocks: [
       { p: 'We share personal data only where needed for the purposes in section 3. Service providers act as our **Data Processors** under a written contract: they process data only on our instructions and must protect it.' },
