@@ -144,6 +144,8 @@
   background: linear-gradient(145deg, #2a2a2a, var(--adm-ink));
   box-shadow: 0 6px 14px -6px rgba(23, 23, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
+.admin-ui .adm-brand-logo { height: 30px; width: auto; display: block; }
+@media (min-width: 1024px) { .admin-ui .adm-side .adm-brand-logo { height: 36px; } }
 .admin-ui .adm-chip {
   padding: 3px 8px;
   border-radius: 7px;

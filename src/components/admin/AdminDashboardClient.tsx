@@ -6,6 +6,7 @@ import AdminSettingsPanel from './AdminSettingsPanel';
 import { TabDock } from './AdminUi';
 import AdminOverview from './AdminOverview';
 import OrderExportModal from './OrderExportModal';
+import { img } from '@/lib/brand';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -279,8 +280,9 @@ export default function AdminDashboardClient({
       <aside className="adm-header adm-side sticky top-0 z-30">
         <div className="adm-head-row max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="adm-brand flex items-center gap-3">
-            <span className="adm-brand-mark" aria-hidden>R</span>
-            <span className="font-semibold text-[15px] text-retu-charcoal tracking-tight">Retü Foods</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={img.logoBlack} alt="Retü" className="adm-brand-logo" />
+            <span className="sr-only">Retü Foods</span>
             <span className="adm-chip">Admin Portal</span>
           </div>
 
