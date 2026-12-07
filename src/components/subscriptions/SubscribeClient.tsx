@@ -116,6 +116,8 @@ export default function SubscribeClient() {
         description: `mi-biotics™ ${data.planName}`,
         image: '/img/retu_logo-da9f748d.png',
         prefill: { name: data.customer.name, email: data.customer.email, contact: data.customer.phone },
+        // Razorpay sends the RBI pre-debit notices to this email, so it must match the account
+        readonly: { email: !!data.customer.email, contact: !!data.customer.phone },
         theme: { color: '#EE1745' },
         handler: async (response: any) => {
           try {

@@ -72,6 +72,8 @@ export default function RazorpayPaymentModal({
               email: customer.email,
               contact: customer.phone,
             },
+            // Keep Razorpay's records (and its receipts) on the same email and phone as the order
+            readonly: { email: !!customer.email, contact: !!customer.phone },
             theme: {
               color: '#171717',
             },
