@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
+import '../../admin-ui.css';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -39,7 +40,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-[85vh] bg-retu-warm-white/60 flex items-center justify-center p-4">
+    <div className="admin-ui min-h-[85vh] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl border border-retu-border p-8 sm:p-10 shadow-xl space-y-6">
         
         {/* Header */}

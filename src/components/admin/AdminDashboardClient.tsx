@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminSettingsPanel from './AdminSettingsPanel';
+import { AnimatedNumber, TabDock } from './AdminUi';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -267,16 +268,15 @@ export default function AdminDashboardClient({
   };
 
   return (
-    <div className="min-h-screen bg-retu-warm-white/40 pb-16">
+    <div className="admin-ui min-h-screen pb-16">
       
       {/* Top Admin Header */}
-      <div className="bg-white border-b border-retu-border sticky top-0 z-30">
+      <div className="adm-header sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="font-extrabold text-base text-retu-charcoal tracking-tight">Retü Foods</span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-retu-charcoal text-white uppercase tracking-wider">
-              Admin Portal
-            </span>
+            <span className="adm-brand-mark" aria-hidden>R</span>
+            <span className="font-semibold text-[15px] text-retu-charcoal tracking-tight">Retü Foods</span>
+            <span className="adm-chip">Admin Portal</span>
           </div>
 
           <div className="flex items-center gap-4 text-xs">
@@ -299,14 +299,13 @@ export default function AdminDashboardClient({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-8 text-xs font-bold border-t border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 adm-dock-wrap">
+          <TabDock activeKey={activeTab}>
           <button
             onClick={() => setActiveTab('overview')}
-            className={`py-3 flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'overview'
-                ? 'border-retu-charcoal text-retu-charcoal'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
-            }`}
+            role="tab"
+            aria-selected={activeTab === 'overview'}
+            className={`adm-tab ${activeTab === 'overview' ? 'is-active' : ''}`}
           >
             <LayoutDashboard className="w-4 h-4" />
             <span>Dashboard Overview</span>
@@ -317,11 +316,9 @@ export default function AdminDashboardClient({
               setActiveTab('orders');
               refreshOrders();
             }}
-            className={`py-3 flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'orders'
-                ? 'border-retu-charcoal text-retu-charcoal'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
-            }`}
+            role="tab"
+            aria-selected={activeTab === 'orders'}
+            className={`adm-tab ${activeTab === 'orders' ? 'is-active' : ''}`}
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Orders Management</span>
@@ -329,11 +326,9 @@ export default function AdminDashboardClient({
 
           <button
             onClick={() => setActiveTab('subscriptions')}
-            className={`py-3 flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'subscriptions'
-                ? 'border-retu-charcoal text-retu-charcoal'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
-            }`}
+            role="tab"
+            aria-selected={activeTab === 'subscriptions'}
+            className={`adm-tab ${activeTab === 'subscriptions' ? 'is-active' : ''}`}
           >
             <RefreshCw className="w-4 h-4" />
             <span>Subscriptions</span>
@@ -341,11 +336,9 @@ export default function AdminDashboardClient({
 
           <button
             onClick={() => setActiveTab('products')}
-            className={`py-3 flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'products'
-                ? 'border-retu-charcoal text-retu-charcoal'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
-            }`}
+            role="tab"
+            aria-selected={activeTab === 'products'}
+            className={`adm-tab ${activeTab === 'products' ? 'is-active' : ''}`}
           >
             <Package className="w-4 h-4" />
             <span>Products & Inventory</span>
@@ -353,11 +346,9 @@ export default function AdminDashboardClient({
 
           <button
             onClick={() => setActiveTab('batches')}
-            className={`py-3 flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'batches'
-                ? 'border-retu-charcoal text-retu-charcoal'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
-            }`}
+            role="tab"
+            aria-selected={activeTab === 'batches'}
+            className={`adm-tab ${activeTab === 'batches' ? 'is-active' : ''}`}
           >
             <Package className="w-4 h-4" />
             <span>Batches</span>
@@ -365,11 +356,9 @@ export default function AdminDashboardClient({
 
           <button
             onClick={() => setActiveTab('locations')}
-            className={`py-3 flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'locations'
-                ? 'border-retu-charcoal text-retu-charcoal'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
-            }`}
+            role="tab"
+            aria-selected={activeTab === 'locations'}
+            className={`adm-tab ${activeTab === 'locations' ? 'is-active' : ''}`}
           >
             <MapPin className="w-4 h-4" />
             <span>Location Settings</span>
@@ -377,15 +366,14 @@ export default function AdminDashboardClient({
 
           <button
             onClick={() => setActiveTab('settings')}
-            className={`py-3 flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'settings'
-                ? 'border-retu-charcoal text-retu-charcoal'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
-            }`}
+            role="tab"
+            aria-selected={activeTab === 'settings'}
+            className={`adm-tab ${activeTab === 'settings' ? 'is-active' : ''}`}
           >
             <Store className="w-4 h-4" />
             <span>Settings</span>
           </button>
+          </TabDock>
         </div>
       </div>
 
@@ -399,7 +387,7 @@ export default function AdminDashboardClient({
       )}
 
       {/* Main Tab Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <div key={activeTab} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 adm-enter">
         
         {/* ================= OVERVIEW TAB ================= */}
         {activeTab === 'subscriptions' && <AdminSubscriptionsPanel />}
@@ -442,35 +430,35 @@ export default function AdminDashboardClient({
             )}
 
             {/* KPI Metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
+            <div className="adm-bento grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="adm-metric adm-metric--primary col-span-2 p-6 bg-white rounded-2xl border border-retu-border shadow-xs">
                 <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Reconciled Sales</span>
-                <p className="text-2xl font-black text-retu-charcoal mt-1">
-                  ₹{((initialStats.grossSalesPaise || 0) / 100).toFixed(0)}
+                <p className="adm-metric-value text-retu-charcoal mt-2">
+                  ₹<AnimatedNumber value={(initialStats.grossSalesPaise || 0) / 100} format={(n) => Math.round(n).toLocaleString('en-IN')} />
                 </p>
                 <p className="text-[10px] text-emerald-600 mt-1 font-medium">Verified Paid Revenue</p>
               </div>
 
-              <div className="p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
+              <div className="adm-metric p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
                 <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Total Orders</span>
-                <p className="text-2xl font-black text-retu-charcoal mt-1">
-                  {initialStats.totalOrders || 0}
+                <p className="adm-metric-value text-retu-charcoal mt-2">
+                  <AnimatedNumber value={initialStats.totalOrders || 0} />
                 </p>
                 <p className="text-[10px] text-gray-400 mt-1">{initialStats.pendingOrders || 0} pending payment</p>
               </div>
 
-              <div className="p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
+              <div className="adm-metric p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
                 <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Awaiting Dispatch</span>
-                <p className="text-2xl font-black text-retu-charcoal mt-1">
-                  {initialStats.awaitingFulfilment || 0}
+                <p className="adm-metric-value text-retu-charcoal mt-2">
+                  <AnimatedNumber value={initialStats.awaitingFulfilment || 0} />
                 </p>
                 <p className="text-[10px] text-amber-600 mt-1 font-medium">Paid orders to pack</p>
               </div>
 
-              <div className="p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
+              <div className="adm-metric col-span-2 md:col-span-1 p-5 bg-white rounded-2xl border border-retu-border shadow-xs">
                 <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Low Stock Alerts</span>
-                <p className="text-2xl font-black text-retu-charcoal mt-1">
-                  {initialStats.lowStockVariants?.length || 0}
+                <p className="adm-metric-value text-retu-charcoal mt-2">
+                  <AnimatedNumber value={initialStats.lowStockVariants?.length || 0} />
                 </p>
                 <p className="text-[10px] text-red-500 mt-1 font-medium">Variants under 15 units</p>
               </div>

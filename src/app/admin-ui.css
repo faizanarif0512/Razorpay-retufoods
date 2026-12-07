@@ -1,0 +1,390 @@
+/* =====================================================================
+   Retü Admin — visual design system
+   Scoped to .admin-ui so the storefront is untouched. Purely visual:
+   it re-skins the existing markup (cards, tables, inputs, buttons,
+   badges, modals) without changing any control or behaviour.
+   Brand: charcoal #171717, Retü pink #EE1745, warm white #F7F5F0,
+   mango #F4C52B, blush #FDEFF2. Semantic greens/ambers/reds are kept.
+   ===================================================================== */
+
+.admin-ui {
+  --adm-ink: #171717;
+  --adm-ink-soft: #3a3a3a;
+  --adm-muted: #7a7670;
+  --adm-faint: #a8a39b;
+  --adm-pink: #ee1745;
+  --adm-pink-600: #d01039;
+  --adm-pink-50: #fdf1f3;
+  --adm-pink-100: #fbe1e6;
+  --adm-warm: #f7f5f0;
+  --adm-warm-2: #f1ede5;
+  --adm-mango: #f4c52b;
+  --adm-line: rgba(23, 23, 23, 0.07);
+  --adm-line-strong: rgba(23, 23, 23, 0.12);
+  --adm-surface: rgba(255, 255, 255, 0.74);
+  --adm-surface-solid: #fffdfb;
+  --adm-radius: 16px;
+  --adm-radius-sm: 10px;
+  --adm-shadow: 0 1px 2px rgba(23, 18, 12, 0.04), 0 8px 24px -12px rgba(23, 18, 12, 0.12);
+  --adm-shadow-hover: 0 2px 4px rgba(23, 18, 12, 0.05), 0 16px 32px -14px rgba(23, 18, 12, 0.18);
+  --adm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --adm-fast: 160ms;
+  --adm-med: 240ms;
+
+  position: relative;
+  isolation: isolate;
+  color: var(--adm-ink);
+  background-color: var(--adm-warm);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Soft ambient brand-tinted backdrop (static, no continuous motion) */
+.admin-ui::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 36rem at 92% -8%, rgba(238, 23, 69, 0.09), transparent 60%),
+    radial-gradient(48rem 30rem at -6% 18%, rgba(244, 197, 43, 0.1), transparent 62%),
+    radial-gradient(52rem 40rem at 50% 110%, rgba(238, 23, 69, 0.05), transparent 60%),
+    linear-gradient(180deg, #faf8f4 0%, var(--adm-warm) 40%, #f4f0e9 100%);
+}
+
+/* ---------- Typography ---------- */
+.admin-ui .font-black,
+.admin-ui .font-extrabold { font-weight: 700; }
+.admin-ui h1, .admin-ui h2, .admin-ui h3, .admin-ui h4 { letter-spacing: -0.012em; }
+.admin-ui .text-gray-400 { color: var(--adm-faint); }
+.admin-ui .text-gray-500 { color: var(--adm-muted); }
+.admin-ui .text-gray-600 { color: #6b675f; }
+.admin-ui .text-retu-charcoal { color: var(--adm-ink); }
+.admin-ui table, .admin-ui .tabular, .admin-ui .text-2xl, .admin-ui .text-xl, .admin-ui .text-lg { font-variant-numeric: tabular-nums; }
+.admin-ui .uppercase.tracking-wider { letter-spacing: 0.08em; }
+
+/* ---------- Surfaces: cards & panels ---------- */
+.admin-ui .bg-white.rounded-2xl,
+.admin-ui .bg-white.rounded-3xl,
+.admin-ui .bg-white.rounded-xl.border {
+  /* No backdrop-filter here: it would trap the order/product modals (position: fixed) inside the card */
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--adm-line);
+  border-radius: var(--adm-radius);
+  box-shadow: var(--adm-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.admin-ui .bg-white.rounded-xl.border,
+.admin-ui .bg-white.rounded-lg.border { border-radius: var(--adm-radius-sm); }
+.admin-ui .border-retu-border,
+.admin-ui .border-gray-100,
+.admin-ui .border-gray-200 { border-color: var(--adm-line); }
+.admin-ui .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+.admin-ui .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: var(--adm-line); }
+.admin-ui .bg-gray-50 { background-color: rgba(247, 245, 240, 0.7); }
+.admin-ui .bg-gray-100 { background-color: var(--adm-warm-2); }
+.admin-ui .bg-retu-warm-white\/40,
+.admin-ui .bg-retu-warm-white\/70 { background-color: transparent; }
+
+/* ---------- Metric cards (bento) ---------- */
+.admin-ui .adm-metric {
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--adm-med) var(--adm-ease), box-shadow var(--adm-med) var(--adm-ease), border-color var(--adm-med) var(--adm-ease);
+}
+.admin-ui .adm-metric:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--adm-shadow-hover), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  border-color: var(--adm-line-strong);
+}
+.admin-ui .adm-metric-value {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.admin-ui .adm-metric--primary {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(238, 23, 69, 0.14), transparent 55%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(253, 241, 243, 0.85)) !important;
+  border-color: rgba(238, 23, 69, 0.16) !important;
+}
+.admin-ui .adm-metric--primary .adm-metric-value { font-size: 2.1rem; color: var(--adm-ink); }
+.admin-ui .adm-metric--primary::after {
+  content: '';
+  position: absolute;
+  right: -2.5rem;
+  bottom: -2.5rem;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(238, 23, 69, 0.18), transparent 70%);
+  pointer-events: none;
+}
+
+/* ---------- Header & floating dock navigation ---------- */
+.admin-ui .adm-header {
+  background: rgba(250, 248, 244, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid var(--adm-line);
+}
+.admin-ui .adm-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  background: linear-gradient(145deg, #2a2a2a, var(--adm-ink));
+  box-shadow: 0 6px 14px -6px rgba(23, 23, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.admin-ui .adm-chip {
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--adm-pink-600);
+  background: var(--adm-pink-50);
+  border: 1px solid rgba(238, 23, 69, 0.14);
+}
+.admin-ui .adm-dock-wrap { padding-top: 10px; padding-bottom: 12px; }
+.admin-ui .adm-dock {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 5px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--adm-line);
+  box-shadow: 0 1px 2px rgba(23, 18, 12, 0.04), 0 10px 28px -16px rgba(23, 18, 12, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.admin-ui .adm-dock::-webkit-scrollbar { display: none; }
+.admin-ui .adm-dock-indicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffff, #fdf6f7);
+  border: 1px solid rgba(238, 23, 69, 0.16);
+  box-shadow: 0 1px 2px rgba(23, 18, 12, 0.06), 0 6px 14px -8px rgba(238, 23, 69, 0.35);
+  transition: transform 280ms var(--adm-ease), width 280ms var(--adm-ease), opacity var(--adm-fast) ease;
+  pointer-events: none;
+}
+.admin-ui .adm-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--adm-muted);
+  transition: color var(--adm-fast) ease, background-color var(--adm-fast) ease;
+}
+.admin-ui .adm-tab svg { width: 16px; height: 16px; stroke-width: 1.8; transition: color var(--adm-fast) ease; }
+.admin-ui .adm-tab:hover { color: var(--adm-ink); background: rgba(23, 23, 23, 0.035); }
+.admin-ui .adm-tab.is-active { color: var(--adm-ink); font-weight: 600; background: transparent; }
+.admin-ui .adm-tab.is-active svg { color: var(--adm-pink); }
+.admin-ui .adm-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(238, 23, 69, 0.22); }
+
+/* ---------- Tables ---------- */
+.admin-ui table { border-collapse: separate; border-spacing: 0; }
+.admin-ui thead th {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--adm-muted);
+  background: rgba(247, 245, 240, 0.65);
+  border-bottom: 1px solid var(--adm-line);
+}
+.admin-ui thead tr { background: transparent !important; }
+.admin-ui tbody tr { transition: background-color var(--adm-fast) ease; }
+.admin-ui tbody tr:hover { background-color: rgba(238, 23, 69, 0.028); }
+.admin-ui tbody td { border-color: var(--adm-line); }
+.admin-ui tbody tr + tr td { border-top: 1px solid var(--adm-line); }
+
+/* ---------- Form controls ---------- */
+.admin-ui input[type='text'],
+.admin-ui input[type='email'],
+.admin-ui input[type='password'],
+.admin-ui input[type='number'],
+.admin-ui input[type='search'],
+.admin-ui input[type='tel'],
+.admin-ui input[type='date'],
+.admin-ui input:not([type]),
+.admin-ui select,
+.admin-ui textarea {
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--adm-line-strong);
+  border-radius: var(--adm-radius-sm);
+  color: var(--adm-ink);
+  transition: border-color var(--adm-fast) ease, box-shadow var(--adm-fast) ease, background-color var(--adm-fast) ease;
+}
+.admin-ui input::placeholder, .admin-ui textarea::placeholder { color: var(--adm-faint); }
+.admin-ui input:hover, .admin-ui select:hover, .admin-ui textarea:hover { border-color: rgba(23, 23, 23, 0.2); }
+.admin-ui input:focus,
+.admin-ui select:focus,
+.admin-ui textarea:focus {
+  outline: none;
+  background-color: #fff;
+  border-color: rgba(238, 23, 69, 0.45);
+  box-shadow: 0 0 0 3px rgba(238, 23, 69, 0.12);
+}
+.admin-ui input[type='checkbox'], .admin-ui input[type='radio'] { accent-color: var(--adm-pink); }
+.admin-ui select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a7670' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+}
+
+/* ---------- Buttons ---------- */
+.admin-ui button { transition: background-color var(--adm-fast) ease, border-color var(--adm-fast) ease, color var(--adm-fast) ease, box-shadow var(--adm-fast) ease, transform 120ms var(--adm-ease), opacity var(--adm-fast) ease; }
+.admin-ui button:not(:disabled):active { transform: scale(0.98); }
+.admin-ui button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(238, 23, 69, 0.2); }
+/* Primary */
+.admin-ui button.bg-retu-charcoal,
+.admin-ui a.bg-retu-charcoal {
+  background: linear-gradient(180deg, #2b2b2b, var(--adm-ink));
+  border-radius: var(--adm-radius-sm);
+  box-shadow: 0 1px 2px rgba(23, 23, 23, 0.25), 0 6px 14px -8px rgba(23, 23, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.admin-ui button.bg-retu-charcoal:not(:disabled):hover,
+.admin-ui a.bg-retu-charcoal:hover {
+  background: linear-gradient(180deg, #333, #1d1d1d);
+  box-shadow: 0 2px 4px rgba(23, 23, 23, 0.25), 0 10px 20px -10px rgba(23, 23, 23, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+/* Secondary (outlined) */
+.admin-ui button.border.border-retu-border,
+.admin-ui button.border.border-gray-200,
+.admin-ui button.border.border-gray-300 {
+  background-color: rgba(255, 255, 255, 0.7);
+  border-color: var(--adm-line-strong);
+  border-radius: var(--adm-radius-sm);
+}
+.admin-ui button.border.border-retu-border:not(:disabled):hover,
+.admin-ui button.border.border-gray-200:not(:disabled):hover,
+.admin-ui button.border.border-gray-300:not(:disabled):hover {
+  background-color: #fff;
+  border-color: rgba(23, 23, 23, 0.2);
+  box-shadow: 0 4px 12px -8px rgba(23, 18, 12, 0.3);
+}
+.admin-ui .text-retu-pink { color: var(--adm-pink); }
+.admin-ui .bg-retu-pink, .admin-ui .bg-brand-pink { background-color: var(--adm-pink); }
+
+/* ---------- Status badges: soft tinted, gently rounded (not pills) ---------- */
+.admin-ui span.rounded-full.px-2,
+.admin-ui span.rounded-full.px-2\.5,
+.admin-ui span.rounded-full.px-3 {
+  border-radius: 7px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: inset 0 0 0 1px rgba(23, 23, 23, 0.04);
+}
+.admin-ui .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.09); }
+.admin-ui .bg-amber-50 { background-color: rgba(245, 158, 11, 0.09); }
+.admin-ui .bg-red-50 { background-color: rgba(239, 68, 68, 0.08); }
+.admin-ui .bg-blue-50 { background-color: rgba(59, 130, 246, 0.08); }
+
+/* Callouts keep their semantic colour but share the surface language */
+.admin-ui .rounded-2xl.bg-amber-50,
+.admin-ui .rounded-2xl.bg-emerald-50,
+.admin-ui .rounded-2xl.bg-red-50,
+.admin-ui .rounded-xl.bg-emerald-50,
+.admin-ui .rounded-xl.bg-amber-50,
+.admin-ui .rounded-xl.bg-red-50 {
+  border-radius: var(--adm-radius);
+  box-shadow: 0 6px 18px -14px rgba(23, 18, 12, 0.25);
+}
+.admin-ui .border-2.border-amber-300 { border-width: 1px; border-color: rgba(245, 158, 11, 0.35); }
+
+/* ---------- Modals & overlays ---------- */
+.admin-ui .fixed.inset-0.z-50 {
+  background-color: rgba(23, 18, 12, 0.32) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: adm-fade var(--adm-med) var(--adm-ease) both;
+}
+.admin-ui .fixed.inset-0.z-50 > * {
+  background: var(--adm-surface-solid);
+  border-radius: 20px;
+  border: 1px solid var(--adm-line);
+  box-shadow: 0 30px 80px -30px rgba(23, 18, 12, 0.45), 0 2px 6px rgba(23, 18, 12, 0.06);
+  animation: adm-pop var(--adm-med) var(--adm-ease) both;
+}
+
+/* ---------- Entrance & loading ---------- */
+.admin-ui .adm-enter > * { animation: adm-rise 300ms var(--adm-ease) backwards; }
+.admin-ui .adm-enter > *:nth-child(2) { animation-delay: 30ms; }
+.admin-ui .adm-enter > *:nth-child(3) { animation-delay: 60ms; }
+.admin-ui .adm-enter > *:nth-child(4) { animation-delay: 90ms; }
+.admin-ui .adm-enter > *:nth-child(n + 5) { animation-delay: 110ms; }
+.admin-ui .adm-bento > * { animation: adm-rise 300ms var(--adm-ease) backwards; }
+.admin-ui .adm-bento > *:nth-child(2) { animation-delay: 40ms; }
+.admin-ui .adm-bento > *:nth-child(3) { animation-delay: 80ms; }
+.admin-ui .adm-bento > *:nth-child(4) { animation-delay: 120ms; }
+.admin-ui .animate-spin { color: var(--adm-pink); }
+.admin-ui .adm-skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(23, 23, 23, 0.05), rgba(23, 23, 23, 0.09), rgba(23, 23, 23, 0.05));
+  background-size: 200% 100%;
+  animation: adm-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes adm-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes adm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes adm-pop { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes adm-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-ui *, .admin-ui *::before, .admin-ui *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Filter chips and small toggle buttons: gently rounded, not pills */
+.admin-ui button.rounded-full:not([role='switch']) { border-radius: 9px; }
+/* Gentle lift on cards laid out in grids (stat tiles across tabs) */
+.admin-ui .grid > .bg-white.rounded-2xl,
+.admin-ui .grid > .bg-white.rounded-xl.border {
+  transition: transform var(--adm-med) var(--adm-ease), box-shadow var(--adm-med) var(--adm-ease), border-color var(--adm-med) var(--adm-ease);
+}
+.admin-ui .grid > .bg-white.rounded-2xl:hover,
+.admin-ui .grid > .bg-white.rounded-xl.border:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--adm-shadow-hover), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  border-color: var(--adm-line-strong);
+}
+
+/* Mobile header: keep brand, chip and sign-out on one line */
+.admin-ui .adm-header .tracking-tight,
+.admin-ui .adm-chip,
+.admin-ui .adm-header button { white-space: nowrap; }
+@media (max-width: 480px) {
+  .admin-ui .adm-chip { display: none; }
+  .admin-ui .adm-metric-value { font-size: 1.5rem; }
+  .admin-ui .adm-metric--primary .adm-metric-value { font-size: 1.85rem; }
+}
