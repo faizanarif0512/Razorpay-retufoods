@@ -40,3 +40,5 @@ squarespace-website/
 
 # Client correspondence, not part of the site
 client-docs/
+
+.vercel
