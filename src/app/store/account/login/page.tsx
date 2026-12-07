@@ -67,6 +67,13 @@ function CustomerLoginForm() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   // True once Google's own button has rendered; the Supabase redirect button is then only a fallback
   const [gisReady, setGisReady] = useState(false);
+  // The backup button goes through Supabase's own address (shown on Google's screen), so it
+  // only appears if Google's button hasn't loaded after a few seconds (blocked or offline).
+  const [gisTimedOut, setGisTimedOut] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGisTimedOut(true), 5000);
+    return () => clearTimeout(t);
+  }, []);
 
   // Timer for OTP countdown
   useEffect(() => {
@@ -346,7 +353,14 @@ function CustomerLoginForm() {
           <div className="space-y-3 relative z-10">
             <div id="googleSignInDiv" className="flex w-full justify-center"></div>
 
-            {!gisReady && (
+            {!gisReady && !gisTimedOut && (
+              <div className="flex w-full items-center justify-center gap-2 rounded-2xl border border-gray-200 py-3 text-xs text-gray-400">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Loading Google sign-in…</span>
+              </div>
+            )}
+
+            {!gisReady && gisTimedOut && (
             <button
               type="button"
               onClick={handleDirectGoogleLogin}
