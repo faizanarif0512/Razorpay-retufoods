@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Lock, Mail, User, Phone, ArrowRight, Loader2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { INDIAN_STATES } from '@/lib/pincodeClient';
 
 function CustomerRegisterForm() {
   const router = useRouter();
@@ -221,10 +222,9 @@ function CustomerRegisterForm() {
                 onChange={handleChange}
                 className="w-full px-2 py-2 bg-gray-50 border border-retu-border rounded-lg text-xs"
               >
-                <option value="Karnataka">Karnataka</option>
-                <option value="Tamil Nadu">Tamil Nadu</option>
-                <option value="Maharashtra">Maharashtra</option>
-                <option value="Delhi">Delhi</option>
+                {INDIAN_STATES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
               </select>
             </div>
             <div>
