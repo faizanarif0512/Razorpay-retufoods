@@ -323,8 +323,10 @@ export default function SubscribeClient() {
                   {submitting ? 'Opening secure payment…' : `Subscribe — ${plan ? inr(plan.cycle_total_paise) : ''}`}
                 </button>
                 <p className="text-center text-xs text-neutral-500">
-                  Secure payment by Razorpay. By subscribing you agree to our{' '}
-                  <Link href="/refund-policy" className="underline">refund &amp; cancellation policy</Link>.
+                  Secure payment by Razorpay. By subscribing you confirm you are 18 or older and agree to our{' '}
+                  <Link href="/terms" className="underline">Terms of Service</Link>,{' '}
+                  <Link href="/refund-policy" className="underline">Refund &amp; Cancellation Policy</Link> and{' '}
+                  <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.
                 </p>
               </div>
             )}

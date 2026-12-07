@@ -375,6 +375,12 @@ function CustomerLoginForm() {
             </button>
             )}
 
+            <p className="text-center text-[11px] text-gray-500">
+              By continuing you confirm you are 18 or older and agree to our{' '}
+              <Link href="/terms" className="underline">Terms of Service</Link> and{' '}
+              <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.
+            </p>
+
             <div className="relative flex items-center justify-center my-4">
               <div className="border-t border-gray-200 w-full" />
               <span className="bg-white px-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">

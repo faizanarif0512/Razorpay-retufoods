@@ -38,8 +38,14 @@ export default function Footer() {
             <li><Link href="/store" className="underline underline-offset-2">Buy mi-biotics™</Link></li>
             <li><Link href="/store/account/orders" className="underline underline-offset-2">My Orders</Link></li>
             <li><Link href="/store/account/subscriptions" className="underline underline-offset-2">My Subscriptions</Link></li>
-            <li><Link href="/refund-policy" className="underline underline-offset-2">Refund &amp; Cancellation Policy</Link></li>
             <li><Link href="/store/contact" className="underline underline-offset-2">Contact &amp; Support</Link></li>
+          </ul>
+          <h3 className="mt-8 font-display text-xl font-bold tracking-[0.08em] text-brand-pink">Legal</h3>
+          <ul className="mt-4 space-y-3 text-sm">
+            <li><Link href="/privacy-policy" className="underline underline-offset-2">Privacy Policy</Link></li>
+            <li><Link href="/terms" className="underline underline-offset-2">Terms of Service</Link></li>
+            <li><Link href="/refund-policy" className="underline underline-offset-2">Refund, Return &amp; Cancellation Policy</Link></li>
+            <li><a href="mailto:grievance@retufoods.com" className="underline underline-offset-2">Grievance Officer</a></li>
           </ul>
         </div>
 

@@ -258,6 +258,11 @@ function CustomerRegisterForm() {
               </>
             )}
           </button>
+          <p className="text-center text-[11px] text-gray-500">
+            By creating an account you confirm you are 18 or older and agree to our{' '}
+            <Link href="/terms" className="underline">Terms of Service</Link> and{' '}
+            <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.
+          </p>
         </form>
 
         <div className="pt-4 border-t border-retu-border text-center space-y-2 text-xs">

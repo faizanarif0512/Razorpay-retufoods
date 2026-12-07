@@ -585,6 +585,13 @@ export default function CheckoutPage() {
                 )}
               </button>
 
+              <p className="text-center text-[11px] text-gray-500">
+                By paying you confirm you are 18 or older and agree to our{' '}
+                <Link href="/terms" className="underline">Terms of Service</Link>,{' '}
+                <Link href="/refund-policy" className="underline">Refund &amp; Cancellation Policy</Link> and{' '}
+                <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.
+              </p>
+
               <div className="flex items-center justify-center gap-6 text-[11px] text-gray-500 pt-2">
                 <span>✓ UPI, Credit / Debit Cards, NetBanking</span>
                 <span>✓ Server Signature Verification</span>
