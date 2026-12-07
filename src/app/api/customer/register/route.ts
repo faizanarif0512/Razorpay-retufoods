@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { createCustomer } from '@/lib/db/service';
 import { createCustomerToken, COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/customer';
 import { sendCustomerWelcomeEmail } from '@/lib/notifications/email';
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Send transactional welcome email asynchronously
-    sendCustomerWelcomeEmail(customer).catch((err) => console.error('[WELCOME EMAIL ERROR]:', err));
+    after(() => sendCustomerWelcomeEmail(customer).catch((err) => console.error('[WELCOME EMAIL ERROR]:', err)));
 
     const token = createCustomerToken(customer.id);
     const response = NextResponse.json({

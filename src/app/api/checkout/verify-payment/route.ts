@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { getOrderById, markOrderPaid, getInvoiceByOrderId } from '@/lib/db/service';
 import { verifyPaymentSignature } from '@/lib/payments/razorpay';
 import { sendOrderPaidEmails } from '@/lib/notifications/email';
@@ -56,9 +56,11 @@ export async function POST(req: NextRequest) {
     const invoice = await getInvoiceByOrderId(order.id);
 
     // Send confirmation emails in background
-    sendOrderPaidEmails(updatedOrder, invoice?.invoice_number || 'INV-PENDING').catch((err) => {
-      console.error('Failed to send confirmation email:', err);
-    });
+    after(() =>
+      sendOrderPaidEmails(updatedOrder, invoice?.invoice_number || 'INV-PENDING').catch((err) => {
+        console.error('Failed to send confirmation email:', err);
+      })
+    );
 
     return NextResponse.json({
       success: true,

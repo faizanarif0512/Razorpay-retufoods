@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { verifyAdminToken, SESSION_COOKIE_NAME } from '@/lib/auth/admin';
 import { getAllOrdersAdmin, updateOrderFulfilment, getOrderById } from '@/lib/db/service';
 import { sendOrderFulfilmentEmail } from '@/lib/notifications/email';
@@ -39,7 +39,7 @@ export async function PATCH(req: NextRequest) {
     // Fetch updated order and trigger transactional fulfilment email
     const order = await getOrderById(orderId);
     if (order && (fulfilment_status === 'shipped' || fulfilment_status === 'delivered')) {
-      sendOrderFulfilmentEmail(order, fulfilment_status, carrier, tracking_number).catch(console.error);
+      after(() => sendOrderFulfilmentEmail(order, fulfilment_status, carrier, tracking_number).catch(console.error));
     }
 
     return NextResponse.json({ success: true });

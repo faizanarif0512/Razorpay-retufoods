@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { listAddresses, validateAddress, applyOrderAddress, getEditableSubscriptionOrders } from '@/lib/db/addresses';
 import { getOrderById } from '@/lib/db/service';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
@@ -64,14 +64,14 @@ export async function POST(req: NextRequest) {
       const atCycleEnd = false;
       await cancelRazorpaySubscription(rzpId, false);
       const updated = await setSubscriptionFlags(sub.id, { status: 'cancelled', cancel_at_cycle_end: false });
-      sendSubscriptionCancelledEmail({
+      after(() => sendSubscriptionCancelledEmail({
         customer_name: sub.customer_name,
         customer_email: sub.customer_email,
         planName: sub.plan?.name || 'subscription',
         cycleTotalPaise: sub.plan ? cycleTotalPaise(sub.plan) : 0,
         nextChargeAt: sub.next_charge_at,
         atCycleEnd,
-      }).catch(console.error);
+      }).catch(console.error));
       return NextResponse.json({ success: true, subscription: updated });
     }
 

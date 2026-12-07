@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 import { verifySubscriptionSignature, fetchRazorpaySubscription } from '@/lib/payments/razorpay';
 import {
@@ -34,13 +34,13 @@ export async function POST(req: NextRequest) {
     if (created) {
       const invoice = await getInvoiceByOrderId(order.id);
       sendOrderPaidEmails(order, invoice?.invoice_number || 'INV-PENDING').catch(console.error);
-      sendSubscriptionStartedEmail({
+      after(() => sendSubscriptionStartedEmail({
         customer_name: synced.customer_name,
         customer_email: synced.customer_email,
         planName: synced.plan?.name || 'subscription',
         cycleTotalPaise: synced.plan ? cycleTotalPaise(synced.plan) : order.total_paise,
         nextChargeAt: synced.next_charge_at,
-      }).catch(console.error);
+      }).catch(console.error));
     }
 
     return NextResponse.json({ success: true, orderReference: order.order_reference, subscriptionId: synced.id });

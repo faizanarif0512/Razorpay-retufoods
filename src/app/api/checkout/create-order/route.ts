@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { checkPincode, NOT_SERVICEABLE_MESSAGE } from '@/lib/db/pincodes';
 import { rememberAddress } from '@/lib/db/addresses';
 import {
@@ -114,7 +114,8 @@ export async function POST(req: NextRequest) {
           country: shipping_country || 'India',
         });
         sessionTokenToSet = createCustomerToken(customer.id);
-        sendCustomerWelcomeEmail(customer).catch((err) => console.error('[CHECKOUT WELCOME EMAIL ERROR]:', err));
+        const welcomeCustomer = customer;
+        after(() => sendCustomerWelcomeEmail(welcomeCustomer).catch((err) => console.error('[CHECKOUT WELCOME EMAIL ERROR]:', err)));
       }
     } else {
       // Keep customer default shipping details up to date

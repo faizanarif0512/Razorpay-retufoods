@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import {
   isWebhookProcessed,
   recordWebhookEvent,
@@ -53,7 +53,7 @@ async function handleSubscriptionEvent(eventType: string, event: any) {
         const { order, created } = await createSubscriptionCycleOrder(synced, payment.id, payment.amount);
         if (created) {
           const invoice = await getInvoiceByOrderId(order.id);
-          sendOrderPaidEmails(order, invoice?.invoice_number || 'INV-PENDING').catch(console.error);
+          after(() => sendOrderPaidEmails(order, invoice?.invoice_number || 'INV-PENDING').catch(console.error));
         }
       }
       break;
@@ -71,7 +71,7 @@ async function handleSubscriptionEvent(eventType: string, event: any) {
       const wasLive = !['cancelled', 'completed', 'expired'].includes(sub.status);
       await syncSubscriptionFromRazorpay(sub, entity, 'cancelled');
       // Customer-initiated cancels already emailed; this covers cancels from the Razorpay dashboard
-      if (wasLive && !sub.cancel_at_cycle_end) sendSubscriptionCancelledEmail({ ...emailInfo, atCycleEnd: false }).catch(console.error);
+      if (wasLive && !sub.cancel_at_cycle_end) after(() => sendSubscriptionCancelledEmail({ ...emailInfo, atCycleEnd: false }).catch(console.error));
       break;
     }
     case 'subscription.authenticated':
@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
         if (internalOrder && internalOrder.payment_status !== 'paid') {
           const updated = await markOrderPaid(internalOrder.id, razorpayPaymentId || 'webhook_captured');
           const invoice = await getInvoiceByOrderId(internalOrder.id);
-          sendOrderPaidEmails(updated, invoice?.invoice_number || 'INV-PENDING').catch(console.error);
+          after(() => sendOrderPaidEmails(updated, invoice?.invoice_number || 'INV-PENDING').catch(console.error));
         }
       }
     } else if (eventType === 'payment.failed') {
