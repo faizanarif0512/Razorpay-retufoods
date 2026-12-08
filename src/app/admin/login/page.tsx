@@ -1,13 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
 import '../../admin-ui.css';
 
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -19,22 +17,24 @@ export default function AdminLoginPage() {
     setError(null);
 
     try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Authentication failed');
+      // One automatic retry covers a server that is still waking up
+      const send = () =>
+        fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+      let res = await send().catch(() => null);
+      if (!res || res.status >= 500) res = await send();
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || (res.status >= 500 ? 'The server is busy. Please try again.' : 'Authentication failed'));
       }
 
-      router.push('/admin');
-      router.refresh();
+      // Full navigation so the new session cookie is used straight away
+      window.location.replace('/admin');
     } catch (err: any) {
       setError(err.message || 'Login failed');
-    } finally {
       setLoading(false);
     }
   };

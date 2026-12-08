@@ -41,8 +41,8 @@ function CustomerLoginForm() {
       sessionStorage.removeItem('retu_after_login');
     } catch {}
     const target = safePath(searchParams.get('redirect')) || safePath(stored) || redirect;
-    router.push(target);
-    router.refresh();
+    // Full navigation so every page sees the new session cookie at once
+    window.location.assign(target);
   };
   // After Google sign-in, ask for the mobile number and address Google doesn't provide
   const goAfterGoogle = (needsProfile: boolean) => {
@@ -53,8 +53,7 @@ function CustomerLoginForm() {
       sessionStorage.removeItem('retu_after_login');
     } catch {}
     const target = safePath(searchParams.get('redirect')) || safePath(stored) || redirect;
-    router.push(`/store/account/complete-profile?next=${encodeURIComponent(target)}`);
-    router.refresh();
+    window.location.assign(`/store/account/complete-profile?next=${encodeURIComponent(target)}`);
   };
 
   // Mode: 'phone' | 'email'
@@ -134,17 +133,13 @@ function CustomerLoginForm() {
 
   // Trade a verified Supabase Auth session for a store customer session cookie.
   const exchangeSupabaseSession = async (endpoint: string, accessToken: string, extra: Record<string, any> = {}) => {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accessToken, ...extra }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      throw new Error(data.error || 'Sign-in failed');
+    const res = await postWithRetry(endpoint, { accessToken, ...extra });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.success) {
+      throw new Error(data?.error || (res.status >= 500 ? 'The server is busy. Please try again.' : 'Sign-in failed'));
     }
-    // The store session is now set; the Supabase Auth session is no longer needed.
-    await supabase?.auth.signOut();
+    // The store session is now set; the Supabase Auth session is no longer needed (don't wait for it).
+    supabase?.auth.signOut().catch(() => {});
     return data;
   };
 
@@ -296,21 +291,14 @@ function CustomerLoginForm() {
     setError(null);
 
     try {
-      const res = await fetch('/api/customer/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Invalid email or password');
+      const res = await postWithRetry('/api/customer/login', { email: email.trim().toLowerCase(), password });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || (res.status >= 500 ? 'The server is busy. Please try again.' : 'Invalid email or password'));
       }
 
-      setSuccessMsg('Login successful! Redirecting to your account...');
-      setTimeout(() => {
-        goAfterLogin();
-      }, 500);
+      setSuccessMsg('Signed in. Taking you to your account…');
+      goAfterLogin();
     } catch (err: any) {
       setError(err.message || 'Login failed. Please check your credentials.');
     } finally {
@@ -679,6 +667,14 @@ function CustomerLoginForm() {
       </div>
     </div>
   );
+}
+
+// POST JSON; retry once if the server is still waking up or the network blips
+async function postWithRetry(url: string, body: unknown): Promise<Response> {
+  const send = () => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const first = await send().catch(() => null);
+  if (first && first.status < 500) return first;
+  return send();
 }
 
 export default function CustomerLoginPage() {

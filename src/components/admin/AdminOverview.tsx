@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { adminFetch, peekAdmin } from '@/lib/adminCache';
 import {
   IndianRupee, ShoppingBag, Truck, Users, Repeat, Package, AlertTriangle, MapPin, Clock, ArrowUpRight, ArrowDownRight,
   CalendarClock, Sparkles, ChevronRight, RefreshCw,
@@ -74,15 +75,14 @@ const PERIODS = [7, 30, 90, 180] as const;
 export default function AdminOverview({
   initialStats, adminName, onReviewCancellations, onViewOrders,
 }: { initialStats: A; adminName: string; onReviewCancellations: () => void; onViewOrders: () => void }) {
-  const [data, setData] = useState<A | null>(null);
+  const [data, setData] = useState<A | null>(() => peekAdmin('/api/admin/analytics')?.analytics || null);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(30);
   const [loadingAgain, setLoadingAgain] = useState(false);
 
   const load = () => {
     setLoadingAgain(true);
-    fetch('/api/admin/analytics')
-      .then((r) => r.json())
+    adminFetch('/api/admin/analytics')
       .then((d) => (d.success ? setData(d.analytics) : setError(d.error || 'Could not load analytics')))
       .catch(() => setError('Could not load analytics'))
       .finally(() => setLoadingAgain(false));

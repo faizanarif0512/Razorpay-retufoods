@@ -809,20 +809,21 @@ export async function getAdminStats(): Promise<any> {
     if (res.error) throw new Error(res.error.message);
     return res.count ?? 0;
   };
-  const [totalOrders, pendingOrders, failedOrders, awaitingFulfilment, cancellationRequestsCount] = await Promise.all([
+  const [totalOrders, pendingOrders, failedOrders, awaitingFulfilment, cancellationRequestsCount, paidRes, lowStockRes, recentRes] = await Promise.all([
     countOf((q) => q),
     countOf((q) => q.eq('payment_status', 'pending')),
     countOf((q) => q.eq('payment_status', 'failed')),
     countOf((q) => q.eq('payment_status', 'paid').in('fulfilment_status', ['confirmed', 'processing'])),
     countOf((q) => q.eq('cancellation_status', 'requested')),
+    sb.from('orders').select('total_paise').eq('payment_status', 'paid'),
+    sb.from('product_variants').select('id, name, stock_quantity, sku, product:products(name)').lte('stock_quantity', 15).order('stock_quantity'),
+    sb.from('orders').select('*').order('created_at', { ascending: false }).limit(10),
   ]);
 
-  const paid = check(await sb.from('orders').select('total_paise').eq('payment_status', 'paid')) as any[];
+  const paid = check(paidRes) as any[];
   const grossSalesPaise = paid.reduce((sum, o) => sum + Number(o.total_paise), 0);
 
-  const lowStock = check(
-    await sb.from('product_variants').select('id, name, stock_quantity, sku, product:products(name)').lte('stock_quantity', 15).order('stock_quantity')
-  ) as any[];
+  const lowStock = check(lowStockRes) as any[];
   const lowStockVariants = lowStock.map((v) => ({
     id: v.id,
     variant_name: v.name,
@@ -831,7 +832,7 @@ export async function getAdminStats(): Promise<any> {
     product_name: v.product?.name,
   }));
 
-  const recentOrders = check(await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(10));
+  const recentOrders = check(recentRes);
 
   return {
     totalOrders,

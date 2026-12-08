@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { adminFetch, peekAdmin } from '@/lib/adminCache';
 
 const inr = (paise?: number | null) => (paise ? `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—');
 const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -19,17 +20,16 @@ const STATUS_CLS: Record<string, string> = {
 
 // Admin view of every subscription, with failed payments surfaced first
 export default function AdminSubscriptionsPanel() {
-  const [subs, setSubs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [subs, setSubs] = useState<any[]>(() => peekAdmin('/api/admin/subscriptions')?.subscriptions || []);
+  const [loading, setLoading] = useState(() => !peekAdmin('/api/admin/subscriptions'));
   const [filter, setFilter] = useState('all');
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
-    setLoading(true);
+    if (!peekAdmin('/api/admin/subscriptions')) setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/subscriptions');
-      const data = await res.json();
+      const data = await adminFetch('/api/admin/subscriptions');
       if (!data.success) throw new Error(data.error);
       setSubs(data.subscriptions);
     } catch (err: any) {

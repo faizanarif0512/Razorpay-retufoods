@@ -21,9 +21,8 @@ export default async function AdminPage() {
     redirect('/admin/login');
   }
 
-  const stats = await getAdminStats();
-  const orders = await getAllOrdersAdmin();
-  const products = await getAllProducts(true);
+  // Load in parallel: one round trip instead of three
+  const [stats, orders, products] = await Promise.all([getAdminStats(), getAllOrdersAdmin(), getAllProducts(true)]);
 
   return (
     <AdminDashboardClient

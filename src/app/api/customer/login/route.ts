@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     const customer = await authenticateCustomer(email, password);
     if (!customer) {
       recordLoginFailure(req, 'customer', email);
-      return NextResponse.json({ success: false, error: 'Invalid email or password' }, { status: 401 });
+      return NextResponse.json({ success: false, error: 'Wrong email or password. If you signed up with Google, use Continue with Google, or reset your password.' }, { status: 401 });
     }
 
     clearLoginFailures(req, 'customer', email);

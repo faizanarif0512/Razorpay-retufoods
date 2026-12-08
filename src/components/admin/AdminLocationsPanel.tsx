@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2, MapPin, Search } from 'lucide-react';
+import { adminFetch, peekAdmin } from '@/lib/adminCache';
 
 type Row = { state: string; district: string; total: number; serviceable: number };
 type Pin = { pincode: string; office_names: string | null; is_serviceable: boolean; state?: string; district?: string };
@@ -22,12 +23,16 @@ export default function AdminLocationsPanel() {
   const [results, setResults] = useState<Pin[] | null>(null);
 
   const loadCoverage = async () => {
-    const res = await fetch('/api/admin/locations');
-    const data = await res.json();
+    const data = await adminFetch('/api/admin/locations');
     if (data.success) setCoverage(data.coverage);
     setLoading(false);
   };
   useEffect(() => {
+    const c = peekAdmin('/api/admin/locations');
+    if (c?.success) {
+      setCoverage(c.coverage);
+      setLoading(false);
+    }
     loadCoverage();
   }, []);
 

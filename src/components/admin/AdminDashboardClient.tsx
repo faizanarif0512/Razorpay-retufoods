@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { adminFetch, clearAdminCache, prefetchAdmin } from '@/lib/adminCache';
 import { useRouter } from 'next/navigation';
 import AdminSettingsPanel from './AdminSettingsPanel';
 import { TabDock } from './AdminUi';
@@ -92,10 +93,15 @@ export default function AdminDashboardClient({
   const [editPricePaise, setEditPricePaise] = useState<number>(0);
   const [editStock, setEditStock] = useState<number>(0);
 
+  // Preload the other tabs once the dashboard is idle, so they open instantly
+  useEffect(() => {
+    prefetchAdmin(['/api/admin/analytics', '/api/admin/subscriptions', '/api/admin/batches', '/api/admin/locations', '/api/admin/settings']);
+  }, []);
+
   const handleLogout = async () => {
-    await fetch('/api/admin/logout', { method: 'POST' });
-    router.push('/admin/login');
-    router.refresh();
+    await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
+    clearAdminCache();
+    window.location.replace('/admin/login');
   };
 
   const refreshOrders = async () => {
@@ -112,9 +118,15 @@ export default function AdminDashboardClient({
   };
 
   // Live updates: refetch the order list and re-render server stats when any order changes.
+  // Bursts of changes (a payment updates several rows) are batched into one refresh
+  const liveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLive = useOrderUpdates(() => {
-    refreshOrders();
-    router.refresh();
+    if (liveTimer.current) clearTimeout(liveTimer.current);
+    liveTimer.current = setTimeout(() => {
+      refreshOrders();
+      router.refresh();
+      adminFetch('/api/admin/analytics').catch(() => {});
+    }, 700);
   });
 
   const handleUpdateFulfilment = async (orderId: string, newStatus: Order['fulfilment_status']) => {

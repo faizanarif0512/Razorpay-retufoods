@@ -2,16 +2,19 @@
 
 import React, { useEffect, useState } from 'react';
 import { Loader2, Store, AlertTriangle } from 'lucide-react';
+import { adminFetch, peekAdmin } from '@/lib/adminCache';
 
 // Admin → Settings: site-wide switches
 export default function AdminSettingsPanel() {
-  const [comingSoon, setComingSoon] = useState<boolean | null>(null);
+  const [comingSoon, setComingSoon] = useState<boolean | null>(() => {
+    const c = peekAdmin('/api/admin/settings');
+    return c?.success ? !!c.comingSoon : null;
+  });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/admin/settings')
-      .then((r) => r.json())
+    adminFetch('/api/admin/settings')
       .then((d) => setComingSoon(d.success ? !!d.comingSoon : false))
       .catch(() => setComingSoon(false));
   }, []);

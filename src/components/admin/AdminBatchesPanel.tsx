@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Save, AlertTriangle } from 'lucide-react';
+import { adminFetch, peekAdmin } from '@/lib/adminCache';
 
 type Batch = {
   id: string;
@@ -32,8 +33,7 @@ export default function AdminBatchesPanel() {
   const [draft, setDraft] = useState({ variant_id: '', batch_code: '', manufactured_on: today(), best_before: '', quantity: '', notes: '' });
 
   const load = async () => {
-    const res = await fetch('/api/admin/batches');
-    const data = await res.json();
+    const data = await adminFetch('/api/admin/batches');
     if (data.success) {
       setBatches(data.batches);
       setVariants(data.variants);
@@ -42,6 +42,13 @@ export default function AdminBatchesPanel() {
     setLoading(false);
   };
   useEffect(() => {
+    const c = peekAdmin('/api/admin/batches');
+    if (c?.success) {
+      setBatches(c.batches);
+      setVariants(c.variants);
+      setDraft((d) => ({ ...d, variant_id: d.variant_id || c.variants.find((v: Variant) => v.is_active)?.id || '' }));
+      setLoading(false);
+    }
     load();
   }, []);
 
