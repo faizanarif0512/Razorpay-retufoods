@@ -7,22 +7,22 @@ export default function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-8 md:grid-cols-[1fr_1fr_2.4fr]">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img.logoBlack} alt="Retü" className="h-8 w-auto" />
+          <img src={img.logoBlack} width={1500} height={787} alt="Retü" className="h-8 w-auto" />
           <div className="mt-6 flex items-center gap-4">
             <a href="https://www.linkedin.com/company/retufoods/" aria-label="LinkedIn">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img loading="lazy" decoding="async" src={img.linkedin} alt="" className="h-5 w-5" />
+              <img loading="lazy" decoding="async" src={img.linkedin} width={128} height={128} alt="" className="h-5 w-5" />
             </a>
             <a href="https://www.instagram.com/retufoods" aria-label="Instagram">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img loading="lazy" decoding="async" src={img.instagram} alt="" className="h-5 w-5" />
+              <img loading="lazy" decoding="async" src={img.instagram} width={512} height={512} alt="" className="h-5 w-5" />
             </a>
           </div>
           <div className="mt-10 flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img loading="lazy" decoding="async" src={img.foodtech500} alt="FoodTech 500" className="h-16 w-auto" />
+            <img loading="lazy" decoding="async" src={img.foodtech500} width={135} height={114} alt="FoodTech 500" className="h-16 w-auto" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img loading="lazy" decoding="async" src={img.mcFinalist} alt="MassChallenge Finalist" className="h-16 w-auto" />
+            <img loading="lazy" decoding="async" src={img.mcFinalist} width={1080} height={1080} alt="MassChallenge Finalist" className="h-16 w-auto" />
           </div>
         </div>
 

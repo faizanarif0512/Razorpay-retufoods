@@ -35,8 +35,10 @@ export default function AdminSettingsPanel() {
         : 'Turn OFF Coming Soon mode?\n\nThe shop opens to everyone and customers can order and subscribe.'
     );
     if (!ok) return;
+    // Optimistic: show the new state at once; undo it if the save fails
+    setComingSoon(next);
+    setMessage(next ? 'Coming Soon mode is ON. The shop is hidden from the public.' : 'Coming Soon mode is OFF. The shop is open.');
     setSaving(true);
-    setMessage(null);
     try {
       const d = await fetch('/api/admin/settings', {
         method: 'POST',
@@ -45,9 +47,9 @@ export default function AdminSettingsPanel() {
       }).then((r) => r.json());
       if (!d.success) throw new Error(d.error);
       setComingSoon(d.comingSoon);
-      setMessage(d.comingSoon ? 'Coming Soon mode is ON. The shop is hidden from the public.' : 'Coming Soon mode is OFF. The shop is open.');
     } catch (err: any) {
-      setMessage(err.message || 'Could not save the setting');
+      setComingSoon(!next);
+      setMessage(`Couldn’t save, so the switch was put back. ${err.message || ''}`.trim());
     } finally {
       setSaving(false);
     }
@@ -60,8 +62,10 @@ export default function AdminSettingsPanel() {
 Customers can order it and pick it for their subscription boxes${p.stock > 0 ? '' : ' once stock is added (it has none yet)'}.` : `Turn OFF "${p.name}"?
 
 It shows as "Coming soon" and can't be ordered or picked for new boxes. Boxes already set to it fall back to the Lychee & Mango pack.`)) return;
+    // Optimistic: flip the switch at once; undo it if the save fails
+    setPacks((list) => (list || []).map((x) => (x.variantId === p.variantId ? { ...x, active: next } : x)));
+    setMessage(`${p.name} is now ${next ? 'ON' : 'OFF'}.`);
     setPackBusy(p.variantId);
-    setMessage(null);
     try {
       const d = await fetch('/api/admin/settings', {
         method: 'POST',
@@ -70,9 +74,9 @@ It shows as "Coming soon" and can't be ordered or picked for new boxes. Boxes al
       }).then((r) => r.json());
       if (!d.success) throw new Error(d.error);
       setPacks(d.packs);
-      setMessage(`${p.name} is now ${next ? 'ON' : 'OFF'}.`);
     } catch (err: any) {
-      setMessage(err.message || 'Could not save the setting');
+      setPacks((list) => (list || []).map((x) => (x.variantId === p.variantId ? { ...x, active: !next } : x)));
+      setMessage(`Couldn’t save ${p.name}, so the switch was put back. ${err.message || ''}`.trim());
     } finally {
       setPackBusy(null);
     }
@@ -169,14 +173,10 @@ It shows as "Coming soon" and can't be ordered or picked for new boxes. Boxes al
                     aria-checked={p.active}
                     aria-label={`${p.name} on sale`}
                     onClick={() => togglePack(p)}
-                    disabled={!!packBusy}
+                    disabled={packBusy === p.variantId}
                     className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${p.active ? 'bg-brand-pink' : 'bg-gray-300'}`}
                   >
-                    {packBusy === p.variantId ? (
-                      <Loader2 className="absolute inset-0 m-auto h-4 w-4 animate-spin text-white" />
-                    ) : (
-                      <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${p.active ? 'translate-x-6' : 'translate-x-1'}`} />
-                    )}
+                    <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${p.active ? 'translate-x-6' : 'translate-x-1'}`} />
                   </button>
                 )}
               </div>

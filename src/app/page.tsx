@@ -13,7 +13,7 @@ export default function HomePage() {
         <div className="grid lg:min-h-[620px] lg:grid-cols-[1fr_1.35fr]">
           <div className="flex flex-col justify-center px-4 py-12 sm:px-10 lg:pl-[max(2rem,calc((100vw-1400px)/2+2rem))]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img.mibioticsLogo} alt="mi-biotics" className="h-14 w-auto self-start sm:h-16" />
+            <img src={img.mibioticsLogo} width={1491} height={378} alt="mi-biotics" className="h-14 w-auto self-start sm:h-16" />
             <Eyebrow className="mt-6">Revive . Restore . Regenerate</Eyebrow>
             <h1 className="mt-6 font-display text-[40px] font-bold leading-[1.25] tracking-[0.1em] sm:text-[52px]">
               Your gut.
@@ -31,7 +31,7 @@ export default function HomePage() {
             </div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img.heroLychee} alt="mi-biotics Lychee gut shot" className="h-full max-h-[680px] min-h-[340px] w-full object-cover" />
+          <img fetchPriority="high" src={img.heroLychee} width={1500} height={838} alt="mi-biotics Lychee gut shot" className="h-full max-h-[680px] min-h-[340px] w-full object-cover" />
         </div>
       </section>
 
@@ -111,7 +111,7 @@ export default function HomePage() {
             </p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img loading="lazy" decoding="async" src={img.factory} alt="The dedicated mi-biotics production line" className="h-full min-h-[300px] w-full object-cover" />
+          <img loading="lazy" decoding="async" src={img.factory} width={1280} height={914} alt="The dedicated mi-biotics production line" className="h-full min-h-[300px] w-full object-cover" />
         </Card>
       </Section>
 
@@ -123,7 +123,7 @@ export default function HomePage() {
           <Video src={videos.recovery2021} className="aspect-[4/5]" />
           <Video src={videos.recoveryNow} className="aspect-[4/5]" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img loading="lazy" decoding="async" src={img.armPink} alt="" aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden w-28 -translate-x-1/2 -translate-y-1/2 sm:block" />
+          <img loading="lazy" decoding="async" src={img.armPink} width={1439} height={1492} alt="" aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden w-28 -translate-x-1/2 -translate-y-1/2 sm:block" />
         </div>
         <div className="mx-auto mt-10 max-w-4xl space-y-4 text-left text-[15px] leading-relaxed">
           <p>

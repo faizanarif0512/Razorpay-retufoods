@@ -1,3 +1,4 @@
+import { invalidatePincodes } from '@/lib/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth/adminAccess';
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
     const cleanPins = Array.isArray(pincodes) ? pincodes.filter((p: unknown) => typeof p === 'string' && /^\d{6}$/.test(p)) : undefined;
     const updated = await setServiceable({ state, district, pincodes: cleanPins }, enabled);
     console.log(`[LOCATIONS] admin ${admin.adminId} set ${updated} PIN(s) serviceable=${enabled}`, { state, district, pins: cleanPins?.length });
+    invalidatePincodes();
     revalidatePath('/store', 'layout');
     return NextResponse.json({ success: true, updated });
   } catch (err: any) {

@@ -102,10 +102,15 @@ export default function CustomerSubscriptionsPage() {
   const setWeek = (i: number, v: string) => setWeeks((w) => (samePack ? w.map(() => v) : w.map((x, j) => (j === i ? v : x))));
   const dirty = JSON.stringify(weeks) !== JSON.stringify(scope === 'all' ? usualMix : nextMix) || (scope === 'all' && !!sub?.next_box_mix);
 
-  async function act(action: string, extra: Record<string, any> = {}, okText = 'Saved.') {
+  // optimistic: change shown on screen straight away; undone with a message if the save fails
+  async function act(action: string, extra: Record<string, any> = {}, okText = 'Saved.', optimistic?: (s: any) => any) {
     if (!sub) return;
+    const snapshot = subs;
+    if (optimistic) {
+      setSubs((list) => list.map((x) => (x.id === sub.id ? optimistic(x) : x)));
+      setMessage({ ok: true, text: okText });
+    } else setMessage(null);
     setBusy(action);
-    setMessage(null);
     try {
       const res = await fetch('/api/customer/subscriptions', {
         method: 'POST',
@@ -120,7 +125,10 @@ export default function CustomerSubscriptionsPage() {
       if (data.subscription) setSubs((list) => list.map((x) => (x.id === data.subscription.id ? { ...x, ...data.subscription } : x)));
       load();
     } catch (err: any) {
-      setMessage({ ok: false, text: err.message });
+      if (optimistic) {
+        setSubs(snapshot);
+        setMessage({ ok: false, text: `Couldn’t save, so your change was undone. ${err.message}` });
+      } else setMessage({ ok: false, text: err.message });
     } finally {
       setBusy(null);
     }
@@ -371,7 +379,9 @@ export default function CustomerSubscriptionsPage() {
                       type="button"
                       disabled={!!busy || !dirty}
                       onClick={() =>
-                        act('mix', { mix: weeks, scope }, scope === 'next' ? 'Saved. Your next box will have this mix.' : 'Saved. This is now your usual mix for every box.')
+                        act('mix', { mix: weeks, scope }, scope === 'next' ? 'Saved. Your next box will have this mix.' : 'Saved. This is now your usual mix for every box.', (s) =>
+                          scope === 'next' ? { ...s, next_box_mix: weeks } : { ...s, box_mix: weeks, next_box_mix: null }
+                        )
                       }
                       className="rounded-full px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 inline-flex items-center gap-2"
                       style={{ background: ACCENT }}

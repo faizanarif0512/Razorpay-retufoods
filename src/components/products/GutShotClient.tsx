@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronDown, Loader2, CheckCircle2, AlertCircle, PlayCircle } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { PACKS, FLAVOURS, PackDef } from '@/lib/packs';
+import { dimsOf } from '@/lib/imageDims';
 
 // mi-biotics™ Gut Shot product page, built from the client's wireframe (pages 1–2):
 // 1. choose a pack → 2. choose how often → 3. check the PIN code → Buy now (intro) / Subscribe.
@@ -210,7 +211,7 @@ export default function GutShotClient({
             <div className="aspect-square rounded-2xl border border-neutral-200 bg-neutral-50 overflow-hidden flex items-center justify-center">
               {images[heroIdx] ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={images[heroIdx]} alt={`${pack.name} six-pack`} className="h-full w-full object-contain" />
+                <img src={images[heroIdx]} {...dimsOf(images[heroIdx])} fetchPriority="high" alt={`${pack.name} six-pack`} className="h-full w-full object-contain" />
               ) : (
                 <span className="text-sm text-neutral-400">{pack.name} six-pack</span>
               )}
@@ -229,7 +230,7 @@ export default function GutShotClient({
                   >
                     {src ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={src} alt={label} className="h-full w-full object-cover" />
+                      <img src={src} {...dimsOf(src)} loading="lazy" decoding="async" alt={label} className="h-full w-full object-cover" />
                     ) : (
                       <span className="px-1 text-center flex flex-col items-center gap-1">{label === 'Video' && <PlayCircle className="h-4 w-4" />}{label}</span>
                     )}

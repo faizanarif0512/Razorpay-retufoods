@@ -85,7 +85,7 @@ export default function MicrobiomePage() {
       <Section bg={img.bgClouds2}>
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.4fr]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img loading="lazy" decoding="async" src={img.magicMillet} alt="Millet" className="mx-auto w-full max-w-sm" />
+          <img loading="lazy" decoding="async" src={img.magicMillet} width={1500} height={1500} alt="Millet" className="mx-auto w-full max-w-sm" />
           <div>
             <Heading lead="Where millet" accent="comes in" />
             <p className="mt-6 text-[15px] leading-relaxed">

@@ -1,3 +1,4 @@
+import { cachedActivePlans, cachedSellablePacks } from '@/lib/cache';
 import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { listAddresses, validateAddress, applyOrderAddressToMany, getEditableSubscriptionOrders } from '@/lib/db/addresses';
@@ -55,7 +56,7 @@ export async function GET(req: NextRequest) {
         })),
       }))
     );
-    const [plans, sellable] = await Promise.all([getActivePlans(), getSellablePacks()]);
+    const [plans, sellable] = await Promise.all([cachedActivePlans(), cachedSellablePacks()]);
     const enriched = withOrders.map((s: any) => ({
       ...s,
       box_mix: s.plan ? normaliseMix(s.box_mix, s.plan.packs_per_cycle, s.plan.variant_id) : s.box_mix,

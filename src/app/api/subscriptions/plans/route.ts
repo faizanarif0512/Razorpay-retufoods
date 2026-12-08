@@ -1,3 +1,4 @@
+import { cachedActivePlans } from '@/lib/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getActivePlans, cycleTotalPaise, isFirstTimeBuyer, hasLiveSubscription } from '@/lib/db/subscriptions';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
@@ -6,7 +7,7 @@ import { getSupabase } from '@/lib/db/supabase';
 // Plans for the subscribe page, plus what the signed-in customer is allowed to buy
 export async function GET(req: NextRequest) {
   try {
-    const plans = await getActivePlans();
+    const plans = await cachedActivePlans();
     const variantIds = [...new Set(plans.map((p) => p.variant_id))];
     const { data: variants } = await getSupabase()
       .from('product_variants')

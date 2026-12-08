@@ -1,3 +1,4 @@
+import { cachedSellablePacks, cachedActivePlans } from '@/lib/cache';
 import React from 'react';
 import { getSellablePacks, getActivePlans } from '@/lib/db/subscriptions';
 import { getSupabase } from '@/lib/db/supabase';
@@ -6,8 +7,8 @@ import GutShotClient from './GutShotClient';
 // Server loader for the mi-biotics™ Gut Shot page: sellable packs, plans and label details
 export default async function GutShotPage({ initialPackKey }: { initialPackKey?: string }) {
   const [sellable, plans, productRes] = await Promise.all([
-    getSellablePacks(),
-    getActivePlans(),
+    cachedSellablePacks(),
+    cachedActivePlans(),
     getSupabase().from('products').select('ingredients, nutrition_json, usage_instructions').eq('id', 'prod_duo_03').maybeSingle(),
   ]);
   const p: any = productRes.data;

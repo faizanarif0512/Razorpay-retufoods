@@ -300,7 +300,7 @@ export default function AdminOverview({
                     <li key={p.id} className="adm-rank">
                       <span className="adm-rank-n">{i + 1}</span>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {p.image_url ? <img src={p.image_url} alt="" className="adm-rank-img" /> : <span className="adm-rank-img" />}
+                      {p.image_url ? <img src={p.image_url} width={40} height={40} loading="lazy" decoding="async" alt="" className="adm-rank-img" /> : <span className="adm-rank-img" />}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-3">
                           <p className="truncate text-[13px] font-semibold">{p.name}</p>

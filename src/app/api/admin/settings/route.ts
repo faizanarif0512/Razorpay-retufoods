@@ -1,3 +1,4 @@
+import { invalidateCatalogue } from '@/lib/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth/adminAccess';
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
       const { error } = await getSupabase().from('product_variants').update({ is_active: body.active, updated_at: new Date().toISOString() }).eq('id', body.packVariantId);
       if (error) throw new Error(error.message);
       console.log(`[ADMIN] admin ${admin.adminId} turned pack ${body.packVariantId} ${body.active ? 'on' : 'off'}`);
+      invalidateCatalogue();
       revalidatePath('/store');
       revalidatePath('/store/products/[slug]', 'page');
       return NextResponse.json({ success: true, packs: await packStatus() });

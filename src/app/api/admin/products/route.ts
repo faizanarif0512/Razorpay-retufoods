@@ -1,3 +1,4 @@
+import { invalidateCatalogue } from '@/lib/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin, can } from '@/lib/auth/adminAccess';
@@ -38,6 +39,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     // Show admin edits on the cached storefront immediately
+    invalidateCatalogue();
     revalidatePath('/store', 'layout');
     revalidatePath('/api/products');
 

@@ -34,7 +34,7 @@ export default function Header() {
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-4 sm:h-20 sm:px-8">
         <Link href="/" aria-label="Retü home" onClick={() => setOpen(false)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img.logoBlack} alt="Retü" className="h-7 w-auto sm:h-9" />
+          <img src={img.logoBlack} width={1500} height={787} alt="Retü" className="h-7 w-auto sm:h-9" />
         </Link>
 
         <nav className="hidden items-center gap-8 lg:flex">

@@ -1,3 +1,4 @@
+import { invalidateCatalogue } from '@/lib/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth/adminAccess';
@@ -25,6 +26,7 @@ export async function POST(req: NextRequest) {
   try {
     const batch = await createBatch(await req.json());
     console.log(`[BATCHES] admin ${admin.adminId} received batch ${batch.batch_code} (${batch.quantity_received} units) for ${batch.variant_id}`);
+    invalidateCatalogue(); // stock changed
     revalidatePath('/store', 'layout');
     return NextResponse.json({ success: true, batch });
   } catch (err: any) {

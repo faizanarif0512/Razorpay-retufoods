@@ -1,3 +1,4 @@
+import { cachedPincode } from '@/lib/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { checkPincode } from '@/lib/db/pincodes';
 
@@ -5,7 +6,7 @@ import { checkPincode } from '@/lib/db/pincodes';
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ pin: string }> }) {
   try {
     const { pin } = await params;
-    const info = await checkPincode(pin);
+    const info = await cachedPincode(pin);
     return NextResponse.json({
       success: true,
       pincode: info.pincode,

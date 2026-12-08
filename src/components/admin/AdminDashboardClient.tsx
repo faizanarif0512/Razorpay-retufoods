@@ -282,26 +282,25 @@ export default function AdminDashboardClient({
   };
 
   const handleSaveVariant = async (variantId: string) => {
+    const changes = isOwner ? { price_paise: editPricePaise, stock_quantity: editStock } : { stock_quantity: editStock };
+    // Optimistic: show the new price/stock and close the editor at once; undo if the save fails
+    const snapshot = products;
+    setProducts((list) => list.map((p) => ({ ...p, variants: (p.variants || []).map((v) => (v.id === variantId ? { ...v, ...changes } : v)) })));
+    setEditingVariantId(null);
     try {
       const res = await fetch('/api/admin/products', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'variant',
-          id: variantId,
-          data: isOwner ? { price_paise: editPricePaise, stock_quantity: editStock } : { stock_quantity: editStock },
-        }),
+        body: JSON.stringify({ type: 'variant', id: variantId, data: changes }),
       });
-      const data = await res.json();
-      if (data.success) {
-        setEditingVariantId(null);
-        // Refresh product list
-        const pRes = await fetch('/api/admin/products');
-        const pData = await pRes.json();
-        if (pData.success) setProducts(pData.products);
-      }
-    } catch (e) {
-      console.error(e);
+      const data = await res.json().catch(() => null);
+      if (!data?.success) throw new Error(data?.error || 'Save failed');
+      // Quietly re-sync with the server in the background
+      fetch('/api/admin/products').then((r) => r.json()).then((d) => d.success && setProducts(d.products)).catch(() => {});
+    } catch (e: any) {
+      setProducts(snapshot);
+      setStatusMessage(`Couldn’t save that change, so it was undone. ${e.message || ''}`.trim());
+      setTimeout(() => setStatusMessage(null), 5000);
     }
   };
 
@@ -313,7 +312,7 @@ export default function AdminDashboardClient({
         <div className="adm-head-row max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="adm-brand flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img.logoBlack} alt="Retü" className="adm-brand-logo" />
+            <img src={img.logoBlack} width={1500} height={787} alt="Retü" className="adm-brand-logo" />
             <span className="sr-only">Retü Foods</span>
             <span className="adm-chip">Admin Portal</span>
           </div>
