@@ -1,8 +1,7 @@
 import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
-import { getOrdersByCustomerId } from '@/lib/db/service';
-import { addressChangeRule } from '@/lib/db/addresses';
+import { loadOrdersView } from '@/lib/db/customerViews';
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,11 +10,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const orders = await getOrdersByCustomerId(customer.id);
     return NextResponse.json({
       success: true,
-      // Each order says whether its delivery address can still be changed, and until when
-      orders: orders.map((o) => ({ ...o, address_change: addressChangeRule(o) })),
+      orders: await loadOrdersView(customer.id),
       customer,
     });
   } catch (err: any) {

@@ -1,3 +1,4 @@
+import { loadSubscriptionsView } from "@/lib/db/customerViews";
 import { cachedActivePlans, cachedSellablePacks } from '@/lib/cache';
 import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse, after } from 'next/server';
@@ -34,43 +35,12 @@ import { sendSubscriptionCancelledEmail, sendAddressChangedAlert } from '@/lib/n
 
 export async function GET(req: NextRequest) {
   const customer = await getCustomerFromRequest(req);
-  if (!customer) return NextResponse.json({ success: false, error: 'Please sign in' }, { status: 401 });
+  if (!customer) return NextResponse.json({ success: false, error: "Please sign in" }, { status: 401 });
   try {
-    const subs = await getSubscriptionsByCustomer(customer.id);
-    // Every subscription's boxes in one query (not one query per subscription)
-    const boxRows = subs.length
-      ? ((await getSupabase().from('orders').select('id, subscription_id, order_reference, total_paise, fulfilment_status, created_at').in('subscription_id', subs.map((s) => s.id)).order('created_at', { ascending: false })).data || [])
-      : [];
-    const boxesBySub = new Map<string, any[]>();
-    for (const o of boxRows as any[]) boxesBySub.set(o.subscription_id, [...(boxesBySub.get(o.subscription_id) || []), o]);
-    const withOrders = await Promise.all(
-      subs.map(async (s) => ({
-        ...s,
-        cycle_total_paise: s.plan ? cycleTotalPaise(s.plan) : null,
-        orders: (boxesBySub.get(s.id) || []).map((o) => ({
-          id: o.id,
-          order_reference: o.order_reference,
-          total_paise: o.total_paise,
-          fulfilment_status: o.fulfilment_status,
-          created_at: o.created_at,
-        })),
-      }))
-    );
-    const [plans, sellable] = await Promise.all([cachedActivePlans(), cachedSellablePacks()]);
-    const enriched = withOrders.map((s: any) => ({
-      ...s,
-      box_mix: s.plan ? normaliseMix(s.box_mix, s.plan.packs_per_cycle, s.plan.variant_id) : s.box_mix,
-      edit_until: s.next_charge_at ? new Date(new Date(s.next_charge_at).getTime() - EDIT_CUTOFF_MS).toISOString() : null,
-    }));
-    return NextResponse.json({
-      success: true,
-      subscriptions: enriched,
-      plans: plans.map((p) => ({ id: p.id, name: p.name, interval_weeks: p.interval_weeks, packs_per_cycle: p.packs_per_cycle, cycle_total_paise: cycleTotalPaise(p) })),
-      sellable: Object.keys(sellable),
-    });
+    return NextResponse.json({ success: true, ...(await loadSubscriptionsView(customer.id)) });
   } catch (err: any) {
-    console.error('[CUSTOMER SUBSCRIPTIONS ERROR]', err);
-    return NextResponse.json({ success: false, error: 'Could not load subscriptions' }, { status: 500 });
+    console.error("[CUSTOMER SUBSCRIPTIONS ERROR]", err);
+    return NextResponse.json({ success: false, error: "Could not load subscriptions" }, { status: 500 });
   }
 }
 

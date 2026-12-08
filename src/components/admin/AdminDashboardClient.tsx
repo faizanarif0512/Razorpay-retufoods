@@ -3,11 +3,27 @@
 import React, { useEffect, useState } from 'react';
 import { adminFetch, clearAdminCache, prefetchAdmin } from '@/lib/adminCache';
 import { useRouter } from 'next/navigation';
-import AdminSettingsPanel from './AdminSettingsPanel';
-import AdminMarketingPanel from './AdminMarketingPanel';
 import { TabDock } from './AdminUi';
 import AdminOverview from './AdminOverview';
-import OrderExportModal from './OrderExportModal';
+import dynamic from 'next/dynamic';
+
+// Tabs other than the first screen download only when needed, and are preloaded once the page is idle
+const loadSettings = () => import('./AdminSettingsPanel');
+const loadMarketing = () => import('./AdminMarketingPanel');
+const loadExport = () => import('./OrderExportModal');
+const loadSubscriptions = () => import('./AdminSubscriptionsPanel');
+const loadLocations = () => import('./AdminLocationsPanel');
+const loadBatches = () => import('./AdminBatchesPanel');
+const PanelLoading = () => <div className="py-16 text-center text-sm text-gray-400">Loading…</div>;
+const AdminSettingsPanel = dynamic(loadSettings, { loading: PanelLoading });
+const AdminMarketingPanel = dynamic(loadMarketing, { loading: PanelLoading });
+const OrderExportModal = dynamic(loadExport);
+const AdminSubscriptionsPanel = dynamic(loadSubscriptions, { loading: PanelLoading });
+const AdminLocationsPanel = dynamic(loadLocations, { loading: PanelLoading });
+const AdminBatchesPanel = dynamic(loadBatches, { loading: PanelLoading });
+function preloadPanels() {
+  for (const load of [loadSubscriptions, loadBatches, loadExport, loadSettings, loadMarketing, loadLocations]) load().catch(() => {});
+}
 import { img } from '@/lib/brand';
 import {
   LayoutDashboard,
@@ -33,9 +49,6 @@ import {
   Mail,
 } from 'lucide-react';
 import { Order, Product } from '@/types';
-import AdminSubscriptionsPanel from './AdminSubscriptionsPanel';
-import AdminLocationsPanel from './AdminLocationsPanel';
-import AdminBatchesPanel from './AdminBatchesPanel';
 import OrderBatchEditor from './OrderBatchEditor';
 import { useOrderUpdates } from '@/lib/supabase/useOrderUpdates';
 
@@ -119,6 +132,9 @@ export default function AdminDashboardClient({
   // Preload the other tabs once the dashboard is idle, so they open instantly
   useEffect(() => {
     prefetchAdmin(isOwner ? ['/api/admin/analytics', '/api/admin/subscriptions', '/api/admin/batches', '/api/admin/locations', '/api/admin/settings', '/api/admin/marketing'] : ['/api/admin/subscriptions', '/api/admin/batches']);
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(preloadPanels, { timeout: 2500 });
+    else setTimeout(preloadPanels, 1200);
   }, []);
 
   const handleLogout = async () => {
