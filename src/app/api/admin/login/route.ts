@@ -3,6 +3,7 @@ import { isLoginBlocked, recordLoginFailure, clearLoginFailures, TOO_MANY_ATTEMP
 import { checkAdminPassword, updateAdminTotp, createAdminToken, SESSION_COOKIE_NAME } from '@/lib/auth/admin';
 import { newTotpSecret, verifyTotp, otpauthUrl } from '@/lib/auth/totp';
 import { createAdminSession, auditEvent } from '@/lib/auth/adminAccess';
+import { hasAuthenticator, verifyAnyAuthenticator, addAuthenticator } from '@/lib/auth/authenticators';
 
 // Admin sign-in: password, then a 6-digit code from an authenticator app (two-step verification).
 // First sign-in after this was turned on: the response carries a new secret to add to the app,
@@ -23,8 +24,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Invalid admin credentials' }, { status: 401 });
     }
 
-    // Set-up: no app linked yet
-    if (!admin.totp_enabled) {
+    // Any authenticator linked to this account can sign in (one per person or device)
+    if (await hasAuthenticator(admin.id)) {
+      if (!code) return NextResponse.json({ success: false, mfaRequired: true });
+      if (!(await verifyAnyAuthenticator(admin.id, code))) {
+        recordLoginFailure(req, 'admin', email);
+        return NextResponse.json({ success: false, mfaRequired: true, error: 'That code didn’t match. Try the newest code from your authenticator app.' }, { status: 401 });
+      }
+    } else {
+      // First sign-in for this account: link its first authenticator
       let secret = admin.totp_secret as string | null;
       if (!secret) {
         secret = newTotpSecret();
@@ -38,16 +46,8 @@ export async function POST(req: NextRequest) {
         recordLoginFailure(req, 'admin', email);
         return NextResponse.json({ success: false, mfaSetup: true, secret, otpauthUrl: otpauthUrl(secret, admin.email), error: 'That code didn’t match. Check the app and try the newest code.' }, { status: 401 });
       }
-      await updateAdminTotp(admin.id, { totp_enabled: true, totp_last_step: step });
-    } else {
-      if (!code) return NextResponse.json({ success: false, mfaRequired: true });
-      const step = verifyTotp(admin.totp_secret, code);
-      // Each code works once (blocks replay within its 30-second window)
-      if (step === null || (admin.totp_last_step && step <= Number(admin.totp_last_step))) {
-        recordLoginFailure(req, 'admin', email);
-        return NextResponse.json({ success: false, mfaRequired: true, error: 'That code didn’t match. Try the newest code from your authenticator app.' }, { status: 401 });
-      }
-      await updateAdminTotp(admin.id, { totp_last_step: step });
+      await addAuthenticator(admin.id, 'First authenticator', secret, admin.id, step);
+      await updateAdminTotp(admin.id, { totp_enabled: true, totp_secret: null, totp_last_step: null });
     }
 
     clearLoginFailures(req, 'admin', email);

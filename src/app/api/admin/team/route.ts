@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin, revokeAllSessions } from '@/lib/auth/adminAccess';
 import { getSupabase } from '@/lib/db/supabase';
 import { hashPassword } from '@/lib/db/password';
+import { listAuthenticators, createAuthenticatorInvite, removeAuthenticator, removeAllAuthenticators } from '@/lib/auth/authenticators';
 
 // Owner only: manage admin accounts. Passwords are typed by the owner and stored hashed only.
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status });
@@ -15,7 +16,8 @@ async function list() {
   ]);
   const live = new Map<string, number>();
   for (const s of sessions || []) live.set(s.admin_id, (live.get(s.admin_id) || 0) + 1);
-  return (admins || []).map((a: any) => ({ ...a, active_sessions: live.get(a.id) || 0 }));
+  const auths = await listAuthenticators((admins || []).map((a: any) => a.id));
+  return (admins || []).map((a: any) => ({ ...a, active_sessions: live.get(a.id) || 0, authenticators: auths.filter((x) => x.admin_id === a.id) }));
 }
 
 export async function GET(req: NextRequest) {
@@ -81,6 +83,7 @@ export async function PATCH(req: NextRequest) {
       await sb.from('admin_users').update({ is_active: true }).eq('id', id);
       break;
     case 'reset_2fa':
+      await removeAllAuthenticators(id);
       await sb.from('admin_users').update({ totp_enabled: false, totp_secret: null, totp_last_step: null }).eq('id', id);
       await revokeAllSessions(id, keep);
       break;
@@ -97,6 +100,21 @@ export async function PATCH(req: NextRequest) {
       const { hash, salt } = hashPassword(pw);
       await sb.from('admin_users').update({ password_hash: hash, password_salt: salt }).eq('id', id);
       await revokeAllSessions(id, keep);
+      break;
+    }
+    case 'add_authenticator': {
+      // One-time setup link (24 h) for another person or device; existing authenticators stay valid
+      const label = String(b.label || '').trim() || 'New authenticator';
+      const { token, expiresAt } = await createAuthenticatorInvite(id, label, ctx.adminId);
+      const origin = (process.env.NEXT_PUBLIC_STORE_URL || new URL(req.url).origin).replace(/\/$/, '');
+      return NextResponse.json({ success: true, admins: await list(), link: `${origin}/admin/setup-authenticator?token=${token}`, expiresAt });
+    }
+    case 'remove_authenticator': {
+      const auths = await listAuthenticators([id]);
+      if (!auths.some((x) => x.id === b.authId)) return fail('Authenticator not found', 404);
+      // Removing the last one would show a fresh setup key to whoever signs in next
+      if (auths.length <= 1) return fail('This is the account’s only authenticator. Add another one first, or use Reset two-step.');
+      await removeAuthenticator(id, String(b.authId));
       break;
     }
     default:
