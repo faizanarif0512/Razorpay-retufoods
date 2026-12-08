@@ -19,9 +19,28 @@ export interface EmailPayload {
   from?: string;
 }
 
+
+// ---- Escaping ----
+// Customer-typed text (names, addresses, notes, reasons) is escaped before it goes into email HTML,
+// so nobody can inject links or markup into the emails we or our team receive.
+const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHtml = (v: unknown): string => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+const unescapeHtml = (v: string) => v.replace(/&(amp|lt|gt|quot|#39);/g, (m) => ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[m] as string);
+/** Escapes every string field (and string fields of array items, such as order lines) */
+function safe<T>(o: T): T {
+  if (o === null || o === undefined) return o;
+  if (typeof o === 'string') return escapeHtml(o) as unknown as T;
+  if (Array.isArray(o)) return o.map((x) => safe(x)) as unknown as T;
+  if (typeof o === 'object' && !(o instanceof Date) && !Buffer.isBuffer(o)) {
+    return Object.fromEntries(Object.entries(o as any).map(([k, v]) => [k, typeof v === 'string' || Array.isArray(v) ? safe(v) : v])) as T;
+  }
+  return o;
+}
+
 export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ success: boolean; messageId?: string; error?: string }> {
   // EMAIL_PROVIDER=resend switches to Resend; otherwise SMTP whenever it is configured
   const provider = process.env.EMAIL_PROVIDER === 'resend' ? 'resend' : process.env.SMTP_HOST ? 'smtp' : process.env.EMAIL_PROVIDER || 'console';
+  payload = { ...payload, to: unescapeHtml(payload.to) };
   const fromAddress = payload.from || process.env.EMAIL_FROM_ADDRESS || process.env.SMTP_FROM || 'orders@retufoods.com';
 
   // 1. Production SMTP Transport (Universal: Gmail, Hostinger, Zoho, Amazon SES, Brevo, SendGrid, etc.)
@@ -109,6 +128,8 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ s
 }
 
 export async function sendOrderPaidEmails(order: Order, invoiceNumber: string): Promise<void> {
+  const rawOrder = order; // the invoice PDF gets the original text
+  order = safe(order);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const confirmationUrl = `${storeUrl}/store/order-confirmation/${order.order_reference}`;
   const invoiceDownloadUrl = `${storeUrl}/api/invoices/${order.id}?format=pdf`;
@@ -120,7 +141,7 @@ export async function sendOrderPaidEmails(order: Order, invoiceNumber: string): 
 
   if (invoice) {
     try {
-      const pdfBuffer = await generateInvoicePdfBuffer(order, invoice);
+      const pdfBuffer = await generateInvoicePdfBuffer(rawOrder, invoice);
       pdfAttachment = {
         filename: `Tax-Invoice-${invoiceNumber}.pdf`,
         content: pdfBuffer,
@@ -245,6 +266,7 @@ export async function sendOrderRefundedEmails(order: Order, refund: {
   initiated_by?: string;
   restocked?: number | boolean;
 }): Promise<void> {
+  order = safe(order); refund = safe(refund);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const ordersUrl = `${storeUrl}/store/account/orders`;
   const refundAmountInr = (refund.amount_paise / 100).toFixed(2);
@@ -394,6 +416,7 @@ export async function sendOrderFulfilmentEmail(
   carrier?: string,
   tracking_number?: string
 ): Promise<void> {
+  order = safe(order); carrier = safe(carrier); tracking_number = safe(tracking_number);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const ordersUrl = `${storeUrl}/store/account/orders`;
   const trackingCarrier = carrier || order.tracking_carrier || 'Cold-Chain Express';
@@ -567,6 +590,7 @@ export async function sendCustomerWelcomeEmail(customer: {
   email: string;
   phone?: string;
 }): Promise<void> {
+  customer = safe(customer);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const accountUrl = `${storeUrl}/store/account/orders`;
   const catalogueUrl = `${storeUrl}/store`;
@@ -641,6 +665,7 @@ DancingEarth Food Private Limited, Bengaluru.
 
 // Transactional notification when customer submits a cancellation request (Intimation before admin decision)
 export async function sendCustomerCancellationRequestedEmail(order: Order, reason: string): Promise<void> {
+  order = safe(order); reason = safe(reason);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const ordersUrl = `${storeUrl}/store/account/orders`;
   const totalInr = (order.total_paise / 100).toFixed(2);
@@ -720,6 +745,7 @@ DancingEarth Food Private Limited, Bengaluru.
 
 // Transactional notification alert to Admin when customer submits a cancellation request
 export async function sendAdminCancellationRequestAlert(order: Order, reason: string): Promise<void> {
+  order = safe(order); reason = safe(reason);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const adminUrl = `${storeUrl}/admin`;
   const totalInr = (order.total_paise / 100).toFixed(2);
@@ -783,6 +809,7 @@ ${adminUrl}
 
 // Transactional notification when Admin rejects a customer's cancellation request
 export async function sendCustomerCancellationRejectedEmail(order: Order, adminNotes?: string): Promise<void> {
+  order = safe(order); adminNotes = safe(adminNotes);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const ordersUrl = `${storeUrl}/store/account/orders`;
   const explanation = adminNotes || 'Your order has already been scheduled for cold-chain courier dispatch and cannot be recalled.';
@@ -852,6 +879,7 @@ Customer Care: faizan.loyola@gmail.com | 011-69269668
 
 // Transactional notification when Admin cancels an order directly
 export async function sendOrderCancelledEmail(order: Order, reason?: string): Promise<void> {
+  order = safe(order); reason = safe(reason);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const ordersUrl = `${storeUrl}/store/account/orders`;
   const reasonText = reason || 'Cancelled by store administrator';
@@ -945,6 +973,7 @@ function subscriptionEmailShell(title: string, bodyHtml: string, ctaLabel: strin
 }
 
 export async function sendSubscriptionStartedEmail(info: SubscriptionEmailInfo): Promise<void> {
+  info = safe(info);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const manageUrl = `${storeUrl}/store/account/subscriptions`;
   const html = subscriptionEmailShell(
@@ -965,6 +994,7 @@ export async function sendSubscriptionStartedEmail(info: SubscriptionEmailInfo):
 }
 
 export async function sendSubscriptionPaymentFailedEmails(info: SubscriptionEmailInfo & { reason: string; halted: boolean }): Promise<void> {
+  info = safe(info);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const manageUrl = `${storeUrl}/store/account/subscriptions`;
   const next = info.halted
@@ -996,6 +1026,7 @@ export async function sendSubscriptionPaymentFailedEmails(info: SubscriptionEmai
 }
 
 export async function sendSubscriptionCancelledEmail(info: SubscriptionEmailInfo & { atCycleEnd: boolean }): Promise<void> {
+  info = safe(info);
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const html = subscriptionEmailShell(
     'Your subscription has been cancelled',
@@ -1015,6 +1046,7 @@ export async function sendSubscriptionCancelledEmail(info: SubscriptionEmailInfo
 
 // Tells the team (and the customer) that a delivery address changed before dispatch
 export async function sendAddressChangedAlert(updated: Order, previous: Order): Promise<void> {
+  updated = safe(updated); previous = safe(previous);
   const fmt = (o: Order) =>
     `${o.customer_name}, ${o.shipping_address_line1}${o.shipping_address_line2 ? ', ' + o.shipping_address_line2 : ''}, ${o.shipping_city}, ${o.shipping_state} ${o.shipping_postal_code} · ${o.shipping_phone || o.customer_phone}`;
   const adminEmail = process.env.EMAIL_ADMIN_NOTIFY || 'faizan.loyola@gmail.com';
@@ -1035,6 +1067,7 @@ export async function sendAddressChangedAlert(updated: Order, previous: Order): 
 
 // Forgot-password link. Sent only to the address on the account.
 export async function sendPasswordResetEmail(customer: { name: string; email: string }, resetUrl: string): Promise<void> {
+  customer = safe(customer);
   const html = `
     <!DOCTYPE html>
     <html>

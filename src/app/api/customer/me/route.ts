@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 
@@ -14,6 +15,6 @@ export async function GET(req: NextRequest) {
       customer,
     });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Something went wrong. Please try again.') }, { status: 500 });
   }
 }

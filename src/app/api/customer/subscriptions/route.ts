@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { listAddresses, validateAddress, applyOrderAddress, getEditableSubscriptionOrders } from '@/lib/db/addresses';
 import { getOrderById } from '@/lib/db/service';
@@ -147,7 +148,7 @@ export async function POST(req: NextRequest) {
       try {
         a = await validateAddress(raw || {}, true);
       } catch (e: any) {
-        return NextResponse.json({ success: false, error: e.message }, { status: 400 });
+        return NextResponse.json({ success: false, error: publicError(e, 'Something went wrong. Please try again.') }, { status: 400 });
       }
       const updated = await updateSubscriptionAddress(sub.id, a);
       const pendingBoxes = await getEditableSubscriptionOrders(sub.id);
@@ -171,7 +172,7 @@ export async function POST(req: NextRequest) {
       try {
         clean = await validateMix(mix, plan);
       } catch (e: any) {
-        return NextResponse.json({ success: false, error: e.message }, { status: 400 });
+        return NextResponse.json({ success: false, error: publicError(e, 'Something went wrong. Please try again.') }, { status: 400 });
       }
       const s2 = scope === 'all' ? 'all' : 'next';
       const tooLate = sub.next_charge_at && new Date(sub.next_charge_at).getTime() - Date.now() < EDIT_CUTOFF_MS;

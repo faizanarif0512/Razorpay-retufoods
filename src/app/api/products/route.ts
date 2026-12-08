@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextResponse } from 'next/server';
 import { getAllProducts } from '@/lib/db/service';
 
@@ -8,6 +9,6 @@ export async function GET() {
     const products = await getAllProducts(false);
     return NextResponse.json({ success: true, products });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Something went wrong. Please try again.') }, { status: 500 });
   }
 }

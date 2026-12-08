@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 import { verifySubscriptionSignature, fetchRazorpaySubscription } from '@/lib/payments/razorpay';
@@ -46,6 +47,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, orderReference: order.order_reference, subscriptionId: synced.id });
   } catch (err: any) {
     console.error('[SUBSCRIPTION VERIFY ERROR]', err);
-    return NextResponse.json({ success: false, error: err?.message || 'Could not confirm the subscription' }, { status: 500 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Could not confirm the subscription') }, { status: 500 });
   }
 }

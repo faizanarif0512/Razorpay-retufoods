@@ -7,6 +7,10 @@ if (!process.env.CUSTOMER_SESSION_SECRET && process.env.NODE_ENV === 'production
   console.warn('[SECURITY WARNING] CUSTOMER_SESSION_SECRET is not set in production environment.');
 }
 const SESSION_SECRET = process.env.CUSTOMER_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET || 'dev_customer_session_secret_min_32_chars!';
+// Never run production on the development fallback secret
+if (process.env.NODE_ENV === 'production' && process.env.VERCEL && SESSION_SECRET.startsWith('dev_')) {
+  throw new Error('Session secret is not configured');
+}
 const COOKIE_NAME = 'retu_customer_session';
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 days persistent
 

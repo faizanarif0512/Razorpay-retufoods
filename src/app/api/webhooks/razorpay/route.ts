@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse, after } from 'next/server';
 import {
   isWebhookProcessed,
@@ -192,6 +193,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ status: 'ok' });
   } catch (err: any) {
     console.error('Webhook error:', err);
-    return NextResponse.json({ error: err.message || 'Webhook processing failed' }, { status: 500 });
+    return NextResponse.json({ error: publicError(err, 'Webhook processing failed') }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { recordTermsAcceptance } from '@/lib/db/consents';
 import { receiverPhone, isValidReceiverPhone } from '@/lib/receiverPhone';
 import { comingSoonBlock } from '@/lib/comingSoon';
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
     try {
       mix = await validateMix(Array(plan.packs_per_cycle).fill(packVariant), plan);
     } catch (e: any) {
-      return NextResponse.json({ success: false, error: e.message }, { status: 400 });
+      return NextResponse.json({ success: false, error: publicError(e, 'Something went wrong. Please try again.') }, { status: 400 });
     }
     const { data: variant } = await getSupabase().from('product_variants').select('stock_quantity, is_active').eq('id', packVariant).single();
     if (!variant || variant.stock_quantity < plan.packs_per_cycle) {

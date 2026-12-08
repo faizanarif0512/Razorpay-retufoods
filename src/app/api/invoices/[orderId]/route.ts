@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getOrderById, getInvoiceByOrderId } from '@/lib/db/service';
 import { generateInvoicePdfBuffer } from '@/lib/invoices/pdf';
@@ -287,6 +288,6 @@ export async function GET(
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Something went wrong. Please try again.') }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { isLoginBlocked, recordLoginFailure, TOO_MANY_ATTEMPTS } from '@/lib/auth/rateLimit';
 import { recordTermsAcceptance } from '@/lib/db/consents';
 import { setMarketingConsent } from '@/lib/db/marketing';
 import { receiverPhone, isValidReceiverPhone } from '@/lib/receiverPhone';
@@ -94,8 +95,12 @@ export async function POST(req: NextRequest) {
             { status: 401 }
           );
         }
+        if (isLoginBlocked(req, 'customer', normalizedEmail)) {
+          return NextResponse.json({ success: false, error: TOO_MANY_ATTEMPTS }, { status: 429 });
+        }
         const authenticated = await authenticateCustomer(normalizedEmail, customer_password);
         if (!authenticated) {
+          recordLoginFailure(req, 'customer', normalizedEmail);
           return NextResponse.json(
             { success: false, error: 'Incorrect password for this account. Please try again or log in first.' },
             { status: 401 }
@@ -105,11 +110,11 @@ export async function POST(req: NextRequest) {
         sessionTokenToSet = createCustomerToken(customer.id);
       } else {
         // New Customer: Create persistent account forever
-        if (!customer_password || customer_password.length < 6) {
+        if (!customer_password || customer_password.length < 8) {
           return NextResponse.json(
             {
               success: false,
-              error: 'Please create an account password (min 6 characters) so you can track your order and download invoices anytime.',
+              error: 'Please create an account password (min 8 characters) so you can track your order and download invoices anytime.',
             },
             { status: 400 }
           );

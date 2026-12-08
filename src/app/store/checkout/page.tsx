@@ -141,7 +141,7 @@ export default function CheckoutPage() {
     }
 
     if (!customer && !formData.customer_password) {
-      setError('Please create a password (min 6 characters) so your order is tied to your permanent account.');
+      setError('Please create a password (min 8 characters) so your order is tied to your permanent account.');
       return;
     }
 
@@ -456,8 +456,8 @@ export default function CheckoutPage() {
                         type="password"
                         name="customer_password"
                         required={!customer}
-                        minLength={6}
-                        placeholder="Minimum 6 characters"
+                        minLength={8}
+                        placeholder="Minimum 8 characters"
                         value={formData.customer_password}
                         onChange={handleInputChange}
                         className="w-full px-3.5 py-2.5 bg-gray-50 border border-retu-border rounded-lg text-xs text-retu-charcoal focus:bg-white focus:outline-none focus:border-retu-charcoal transition-colors"

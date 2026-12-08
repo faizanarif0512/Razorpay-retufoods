@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 import { getOrderById, requestOrderCancellation } from '@/lib/db/service';
@@ -88,6 +89,6 @@ export async function POST(
       order: updatedOrder,
     });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message || 'Server error' }, { status: 500 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Server error') }, { status: 500 });
   }
 }

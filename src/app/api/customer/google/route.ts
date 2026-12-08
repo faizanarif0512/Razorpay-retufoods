@@ -18,7 +18,9 @@ export async function POST(req: NextRequest) {
 
     const { data, error } = await getSupabase().auth.getUser(accessToken);
     const user = data?.user;
-    if (error || !user?.email) {
+    // Only a confirmed Google sign-in counts: never a plain email sign-up made with the public key
+    const viaGoogle = user?.app_metadata?.provider === 'google' || (user?.identities || []).some((i: any) => i.provider === 'google');
+    if (error || !user?.email || !viaGoogle || !user.email_confirmed_at) {
       return NextResponse.json({ success: false, error: 'Google session is invalid or expired' }, { status: 401 });
     }
 

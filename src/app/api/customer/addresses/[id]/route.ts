@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 import { updateAddress, deleteAddress } from '@/lib/db/addresses';
@@ -10,7 +11,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const address = await updateAddress(customer.id, id, await req.json());
     return NextResponse.json({ success: true, address });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message || 'Could not update address' }, { status: 400 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Could not update address') }, { status: 400 });
   }
 }
 
@@ -22,6 +23,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     await deleteAddress(customer.id, id);
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message || 'Could not delete address' }, { status: 400 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Could not delete address') }, { status: 400 });
   }
 }

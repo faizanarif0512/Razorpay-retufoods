@@ -7,6 +7,10 @@ import { sendTransactionalEmail } from '../notifications/email';
 // (SMTP today; set EMAIL_PROVIDER=resend later and nothing here changes).
 
 const SECRET = process.env.CUSTOMER_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET || 'dev_customer_session_secret_min_32_chars!';
+// Never run production on the development fallback secret
+if (process.env.NODE_ENV === 'production' && process.env.VERCEL && SECRET.startsWith('dev_')) {
+  throw new Error('Session secret is not configured');
+}
 const SITE = (process.env.NEXT_PUBLIC_STORE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://retu-store.vercel.app').replace(/\/$/, '');
 
 function check<T>(res: { data: T; error: any }): T {

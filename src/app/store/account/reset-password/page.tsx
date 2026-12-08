@@ -35,7 +35,7 @@ function ResetPasswordForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (password.length < 6) return setError('Password must be at least 6 characters');
+    if (password.length < 8) return setError('Password must be at least 8 characters');
     if (password !== confirm) return setError('The two passwords do not match');
     setLoading(true);
     try {
@@ -62,7 +62,7 @@ function ResetPasswordForm() {
         <input
           type={show ? 'text' : 'password'}
           required
-          minLength={6}
+          minLength={8}
           autoComplete="new-password"
           placeholder={placeholder}
           value={value}
@@ -112,7 +112,7 @@ function ResetPasswordForm() {
               <span>{error}</span>
             </div>
           )}
-          {field(password, setPassword, 'New password', 'At least 6 characters')}
+          {field(password, setPassword, 'New password', 'At least 8 characters')}
           {field(confirm, setConfirm, 'Confirm new password', 'Type it again')}
           <button
             type="submit"

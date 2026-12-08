@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { recordTermsAcceptance } from '@/lib/db/consents';
 import { setMarketingConsent } from '@/lib/db/marketing';
 import { comingSoonBlock } from '@/lib/comingSoon';
@@ -25,8 +26,8 @@ export async function POST(req: NextRequest) {
     if (!phone || phone.trim().length < 10) {
       return NextResponse.json({ success: false, error: 'Valid 10-digit phone number is required' }, { status: 400 });
     }
-    if (!password || password.length < 6) {
-      return NextResponse.json({ success: false, error: 'Password must be at least 6 characters long' }, { status: 400 });
+    if (!password || password.length < 8) {
+      return NextResponse.json({ success: false, error: 'Password must be at least 8 characters long' }, { status: 400 });
     }
 
     const customer = await createCustomer({
@@ -64,6 +65,6 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message || 'Registration failed' }, { status: 400 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Registration failed') }, { status: 400 });
   }
 }

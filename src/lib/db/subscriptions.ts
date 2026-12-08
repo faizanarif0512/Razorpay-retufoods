@@ -1,7 +1,7 @@
 import { PACKS, packByVariant, normaliseMix } from '@/lib/packs';
 import { receiverPhone } from '@/lib/receiverPhone';
 import crypto from 'crypto';
-import { getSupabase } from './supabase';
+import { getSupabase, pgQuote } from './supabase';
 import { getOrderById, getOrderByRazorpayPaymentId, generateOrderReference, markOrderPaid } from './service';
 import type { Customer, Order } from '@/types';
 import { createRazorpayPlan, createRazorpaySubscription, cancelRazorpaySubscription } from '../payments/razorpay';
@@ -125,8 +125,8 @@ export async function isFirstTimeBuyer(params: { customerId?: string | null; ema
   const email = params.email.trim().toLowerCase();
   const phone = phoneKey(params.phone);
 
-  const filters = [`customer_email.eq."${email}"`];
-  if (params.customerId) filters.push(`customer_id.eq.${params.customerId}`);
+  const filters = [`customer_email.eq.${pgQuote(email)}`];
+  if (params.customerId) filters.push(`customer_id.eq.${pgQuote(params.customerId)}`);
   if (phone.length === 10) filters.push(`customer_phone.like.%${phone}`);
 
   const purchased = check(

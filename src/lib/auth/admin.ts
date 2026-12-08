@@ -7,6 +7,10 @@ if (!process.env.ADMIN_SESSION_SECRET && process.env.NODE_ENV === 'production') 
   console.warn('[SECURITY WARNING] ADMIN_SESSION_SECRET is not set in production environment.');
 }
 const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || 'dev_admin_session_secret_min_32_chars!';
+// Never run production on the development fallback secret
+if (process.env.NODE_ENV === 'production' && process.env.VERCEL && SESSION_SECRET.startsWith('dev_')) {
+  throw new Error('Session secret is not configured');
+}
 const SESSION_COOKIE_NAME = 'retu_admin_token';
 
 export interface AdminSession {

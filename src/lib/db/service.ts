@@ -1,6 +1,6 @@
 import { istDate } from '@/lib/ist';
 import crypto from 'crypto';
-import { getSupabase } from './supabase';
+import { getSupabase, pgQuote } from './supabase';
 import { hashPassword, verifyPassword } from './password';
 import type { Product, ProductVariant, Order, OrderItem, Customer, Refund, CartValidationResult } from '@/types';
 
@@ -529,7 +529,7 @@ export async function getOrdersByCustomerId(customerId: string): Promise<Order[]
     await getSupabase()
       .from('orders')
       .select(ORDER_WITH_RELATIONS)
-      .or(`customer_id.eq.${customerId},customer_email.eq."${customer.email.toLowerCase().trim()}"`)
+      .or(`customer_id.eq.${pgQuote(customerId)},customer_email.eq.${pgQuote(customer.email.toLowerCase().trim())}`)
       .order('created_at', { ascending: false })
   ) as any[];
   return rows.map(normalizeOrder);

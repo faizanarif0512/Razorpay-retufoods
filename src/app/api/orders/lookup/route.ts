@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getOrdersByCustomerEmail } from '@/lib/db/service';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
@@ -13,6 +14,6 @@ export async function POST(req: NextRequest) {
     const orders = await getOrdersByCustomerEmail(customer.email);
     return NextResponse.json({ success: true, orders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Something went wrong. Please try again.') }, { status: 500 });
   }
 }

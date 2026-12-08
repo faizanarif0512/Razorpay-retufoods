@@ -39,8 +39,8 @@ function CustomerRegisterForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (formData.password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
     if (formData.password !== formData.confirm_password) {
@@ -169,8 +169,8 @@ function CustomerRegisterForm() {
                   type="password"
                   name="password"
                   required
-                  minLength={6}
-                  placeholder="Min 6 chars"
+                  minLength={8}
+                  placeholder="Min 8 chars"
                   value={formData.password}
                   onChange={handleChange}
                   className="w-full pl-10 pr-3 py-2.5 bg-gray-50 border border-retu-border rounded-xl text-xs text-retu-charcoal focus:bg-white focus:outline-none focus:border-retu-charcoal transition-colors"

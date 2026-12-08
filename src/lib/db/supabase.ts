@@ -14,3 +14,6 @@ export function getSupabase(): SupabaseClient {
   client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   return client;
 }
+
+/** Quotes a value for a PostgREST filter string (or()), so input can't add extra conditions */
+export const pgQuote = (v: string) => '"' + String(v).replace(/[\\"]/g, (c) => '\\' + c) + '"';

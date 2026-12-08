@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
 
     const { data, error } = await getSupabase().auth.getUser(accessToken);
     const user = data?.user;
-    if (error || !user?.phone) {
+    if (error || !user?.phone || !user.phone_confirmed_at) {
       return NextResponse.json({ success: false, error: 'Phone verification is invalid or expired' }, { status: 401 });
     }
 

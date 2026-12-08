@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { getOrderById, markOrderPaid, getInvoiceByOrderId } from '@/lib/db/service';
 import { verifyPaymentSignature } from '@/lib/payments/razorpay';
@@ -21,9 +22,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify order association
-    if (order.razorpay_order_id && order.razorpay_order_id !== razorpayOrderId) {
+    if (!order.razorpay_order_id || order.razorpay_order_id !== razorpayOrderId) {
       return NextResponse.json(
-        { success: false, error: 'Razorpay order ID mismatch' },
+        { success: false, error: 'This payment doesn’t match the order.' },
         { status: 400 }
       );
     }
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('Payment verification error:', err);
     return NextResponse.json(
-      { success: false, error: err.message || 'Payment verification failed' },
+      { success: false, error: publicError(err, 'Payment verification failed') },
       { status: 500 }
     );
   }

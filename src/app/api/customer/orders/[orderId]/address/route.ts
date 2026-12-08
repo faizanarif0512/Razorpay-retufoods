@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 import { getOrderById } from '@/lib/db/service';
@@ -32,6 +33,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     sendAddressChangedAlert(updated!, order).catch(console.error);
     return NextResponse.json({ success: true, order: { ...updated, address_change: addressChangeRule(updated!) } });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message || 'Could not change the address' }, { status: 400 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Could not change the address') }, { status: 400 });
   }
 }

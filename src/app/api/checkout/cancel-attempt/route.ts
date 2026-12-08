@@ -1,3 +1,4 @@
+import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getOrderById, markOrderPaymentFailed } from '@/lib/db/service';
 import { canAccessOrder } from '@/lib/auth/customer';
@@ -37,6 +38,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     console.error('Cancel attempt error:', err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: publicError(err, 'Something went wrong. Please try again.') }, { status: 500 });
   }
 }
