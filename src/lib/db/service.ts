@@ -1,3 +1,4 @@
+import { istDate } from '@/lib/ist';
 import crypto from 'crypto';
 import { getSupabase } from './supabase';
 import { hashPassword, verifyPassword } from './password';
@@ -721,7 +722,7 @@ export async function generateInvoiceRecord(orderId: string): Promise<any> {
     id: newId('inv'),
     order_id: orderId,
     invoice_number: `${prefix}${String(seq).padStart(4, '0')}`,
-    invoice_date: now.slice(0, 10),
+    invoice_date: istDate(new Date(now)), // tax invoice date in India time
     company_name: process.env.INVOICE_COMPANY_NAME || 'DancingEarth Food Private Limited',
     company_address: [process.env.INVOICE_ADDRESS_LINE1, process.env.INVOICE_ADDRESS_LINE2].filter(Boolean).join(', ')
       || '2nd Floor, 235 Binnamangala, 13th Cross Road, Indiranagar, Bengaluru 560038, Karnataka, India',

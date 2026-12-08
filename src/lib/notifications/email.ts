@@ -926,7 +926,7 @@ type SubscriptionEmailInfo = {
 
 const inr = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
 const niceDate = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : 'your next billing date';
+  iso ? new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata',  day: 'numeric', month: 'long', year: 'numeric' }) : 'your next billing date';
 
 function subscriptionEmailShell(title: string, bodyHtml: string, ctaLabel: string, ctaUrl: string) {
   return `<!DOCTYPE html><html><body style="font-family: Arial, sans-serif; line-height: 1.6; color: #171717; max-width: 600px; margin: 0 auto; padding: 20px;">

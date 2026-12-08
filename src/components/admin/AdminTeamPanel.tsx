@@ -6,7 +6,7 @@ import { Loader2, Users, ShieldCheck, ShieldAlert, History, UserPlus } from 'luc
 // Owner only: admin accounts (Owner = master control, Operations = orders and inventory) and the activity log.
 const field = 'w-full px-3 py-2 bg-gray-50 border border-retu-border rounded-lg text-xs focus:bg-white focus:outline-none';
 const btn = 'px-2.5 py-1 rounded-lg border border-retu-border text-[11px] font-semibold hover:bg-gray-50 active:scale-[0.97] transition disabled:opacity-50';
-const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—');
+const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata',  day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—');
 
 export default function AdminTeamPanel() {
   const [admins, setAdmins] = useState<any[] | null>(null);

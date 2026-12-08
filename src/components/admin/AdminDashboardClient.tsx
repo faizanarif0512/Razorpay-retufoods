@@ -599,7 +599,7 @@ export default function AdminDashboardClient({
                             </span>
                           </td>
                           <td className="p-4 text-gray-400">
-                            {new Date(o.created_at).toLocaleDateString('en-IN', {
+                            {new Date(o.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', 
                               day: 'numeric',
                               month: 'short',
                             })}
@@ -659,7 +659,7 @@ export default function AdminDashboardClient({
                             Cancellation & Refund Requested by Customer
                           </h4>
                           <p className="text-[11px] text-amber-800">
-                            Submitted: {selectedOrder.cancellation_requested_at ? new Date(selectedOrder.cancellation_requested_at).toLocaleString('en-IN') : 'Recently'}
+                            Submitted: {selectedOrder.cancellation_requested_at ? new Date(selectedOrder.cancellation_requested_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Recently'}
                           </p>
                         </div>
                       </div>

@@ -591,7 +591,7 @@ export default function AdminOverview({
                 </div>
                 <div className="text-right">
                   <p className="text-[13px] font-semibold tabular-nums">₹{(o.total_paise / 100).toFixed(0)}</p>
-                  <p className="text-[11px] capitalize text-[color:var(--adm-muted)]">{o.fulfilment_status} · {new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+                  <p className="text-[11px] capitalize text-[color:var(--adm-muted)]">{o.fulfilment_status} · {new Date(o.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata',  day: 'numeric', month: 'short' })}</p>
                 </div>
               </li>
             ))}

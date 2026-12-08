@@ -1,5 +1,6 @@
 'use client';
 
+import { istDate } from '@/lib/ist';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Save, AlertTriangle } from 'lucide-react';
 import { adminFetch, peekAdmin } from '@/lib/adminCache';
@@ -17,7 +18,7 @@ type Batch = {
 };
 type Variant = { id: string; name: string; sku: string; stock_quantity: number; is_active: boolean; product: { name: string } | null };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => istDate();
 const daysUntil = (d: string | null) => (d ? Math.ceil((new Date(d).getTime() - Date.now()) / 86400000) : null);
 
 // Admin → Batches: every production batch per pack, editable in place

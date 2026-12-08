@@ -86,7 +86,7 @@ export default function ChangeAddressModal({
           {isSubscription
             ? 'This is a subscription box. The new address applies to this box (until it’s packed) and to every future delivery.'
             : deadline
-            ? `You can change this address until ${deadline.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} (2 hours after ordering), as long as the box hasn’t been packed.`
+            ? `You can change this address until ${deadline.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata',  hour: 'numeric', minute: '2-digit' })} (2 hours after ordering), as long as the box hasn’t been packed.`
             : 'You can change this address until your box is packed.'}
         </p>
 

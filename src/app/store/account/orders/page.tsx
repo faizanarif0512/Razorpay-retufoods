@@ -275,7 +275,7 @@ export default function OrderHistoryPage() {
             </div>
 
             {orders.map((order) => {
-              const dateStr = new Date(order.created_at).toLocaleDateString('en-IN', {
+              const dateStr = new Date(order.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', 
                 year: 'numeric',
                 month: 'short',
                 day: 'numeric',

@@ -132,7 +132,7 @@ export default function AdminMarketingPanel({ adminEmail }: { adminEmail: string
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold truncate">{c.subject || 'Untitled draft'}</p>
                 <p className="text-[10px] text-gray-500">
-                  {c.status === 'sent' ? `Sent ${new Date(c.sent_at).toLocaleDateString('en-IN')} · ${c.sent_count}/${c.recipients}` : c.status === 'sending' ? 'Sending…' : 'Draft'}
+                  {c.status === 'sent' ? `Sent ${new Date(c.sent_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })} · ${c.sent_count}/${c.recipients}` : c.status === 'sending' ? 'Sending…' : 'Draft'}
                 </p>
               </div>
               {c.status === 'draft' && (

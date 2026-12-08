@@ -9,10 +9,10 @@ import { PACKS, FLAVOURS, packByVariant, boxContents, normaliseMix } from '@/lib
 // "Your subscription" account page, built from the client's wireframe (page 5)
 const ACCENT = '#EE1745';
 const inr = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-const day = (iso?: string | Date | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '—');
+const day = (iso?: string | Date | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata',  weekday: 'short', day: 'numeric', month: 'short' }) : '—');
 const dayTime = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
-const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+  iso ? new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata',  weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
+const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata',  day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   authenticated: { label: 'Starting', cls: 'bg-blue-50 text-blue-700' },

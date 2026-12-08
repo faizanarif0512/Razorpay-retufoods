@@ -6,7 +6,7 @@ import { packByVariant } from '@/lib/packs';
 import { adminFetch, peekAdmin } from '@/lib/adminCache';
 
 const inr = (paise?: number | null) => (paise ? `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—');
-const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata',  day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
 const STATUS_CLS: Record<string, string> = {
   active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
