@@ -17,26 +17,6 @@ export default function AdminTeamPanel() {
   const [pwFor, setPwFor] = useState<string | null>(null);
   const [newPw, setNewPw] = useState('');
   const [log, setLog] = useState<any[] | null>(null);
-  const [invite, setInvite] = useState<{ adminId: string; link: string; expiresAt: string } | null>(null);
-
-  // New authenticator for another person or device: the owner gets a one-time setup link to send them
-  const addAuthenticator = async (a: any) => {
-    const label = window.prompt(`Name this authenticator for ${a.email} (for example "Ravi's phone"):`);
-    if (!label || !label.trim()) return;
-    setBusy(a.id + 'add');
-    setMsg(null);
-    try {
-      const d = await fetch('/api/admin/team', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id, action: 'add_authenticator', label: label.trim() }) }).then((r) => r.json());
-      if (!d.success) throw new Error(d.error);
-      setAdmins(d.admins);
-      setInvite({ adminId: a.id, link: d.link, expiresAt: d.expiresAt });
-      loadLog();
-    } catch (e: any) {
-      setMsg({ ok: false, text: e.message || 'Could not create the setup link' });
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const load = () =>
     fetch('/api/admin/team', { cache: 'no-store' })
@@ -119,7 +99,7 @@ export default function AdminTeamPanel() {
                   <button className={btn} disabled={!!busy} onClick={() => window.confirm(a.id === you ? 'Sign out of your other devices? This one stays signed in.' : `Sign ${a.email} out of every device?`) && call(a.id + 'so', 'PATCH', { id: a.id, action: 'signout' }, 'Signed out of every device.')}>{a.id === you ? 'Sign out other devices' : 'Sign out everywhere'}</button>
                   <button className={btn} disabled={!!busy} onClick={() => setPwFor(pwFor === a.id ? null : a.id)}>Set password</button>
                   {a.totp_enabled && (
-                    <button className={btn} disabled={!!busy} onClick={() => window.confirm(`Reset two-step for ${a.email}? This removes ALL of its authenticators; the next sign-in sets up a new one. To replace just one lost phone, remove that authenticator instead.`) && call(a.id + '2f', 'PATCH', { id: a.id, action: 'reset_2fa' }, 'Two-step verification reset.')}>Reset two-step</button>
+                    <button className={btn} disabled={!!busy} onClick={() => window.confirm(`Reset two-step verification for ${a.email}? They set it up again at their next sign-in (use when a phone is lost).`) && call(a.id + '2f', 'PATCH', { id: a.id, action: 'reset_2fa' }, 'Two-step verification reset.')}>Reset two-step</button>
                   )}
                   {a.id !== you && (
                     <>
@@ -132,33 +112,6 @@ export default function AdminTeamPanel() {
                     </>
                   )}
                 </div>
-              </div>
-              <div className="rounded-lg bg-gray-50 px-3 py-2">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold text-gray-700">Authenticators ({(a.authenticators || []).length}) <span className="font-normal text-gray-500">· a code from any of these signs in</span></p>
-                  <button className={btn} disabled={!!busy} onClick={() => addAuthenticator(a)}>+ Add authenticator</button>
-                </div>
-                {(a.authenticators || []).length > 0 && (
-                  <ul className="mt-1.5 space-y-1">
-                    {a.authenticators.map((x: any) => (
-                      <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <span><b>{x.label}</b> <span className="text-gray-500">· added {when(x.created_at)} · last used {when(x.last_used_at)}</span></span>
-                        <button className={`${btn} text-red-600`} disabled={!!busy} onClick={() => window.confirm(`Remove "${x.label}" from ${a.email}? Codes from that app stop working; the others keep working.`) && call(x.id + 'rm', 'PATCH', { id: a.id, action: 'remove_authenticator', authId: x.id }, 'Authenticator removed.')}>
-                          Remove
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {invite && invite.adminId === a.id && (
-                  <div className="mt-2 space-y-1.5 rounded-lg border border-retu-pink/30 bg-white p-2.5">
-                    <p className="text-[11px] text-gray-700">Send this one-time link privately to the person. It works once and expires {when(invite.expiresAt)}.</p>
-                    <div className="flex gap-1.5">
-                      <input readOnly value={invite.link} onFocus={(e) => e.target.select()} className={`${field} font-mono text-[10px]`} aria-label="Setup link" />
-                      <button className={btn} onClick={() => navigator.clipboard?.writeText(invite.link).then(() => setMsg({ ok: true, text: 'Setup link copied.' }))}>Copy</button>
-                    </div>
-                  </div>
-                )}
               </div>
               {pwFor === a.id && (
                 <div className="flex flex-wrap items-center gap-2">
