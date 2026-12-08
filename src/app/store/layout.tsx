@@ -1,12 +1,8 @@
 import type { ReactNode } from 'react';
-import ComingSoon from '@/components/brand/ComingSoon';
-import { shopClosedForVisitor } from '@/lib/comingSoon';
 
-// Coming Soon mode (Admin → Settings) replaces every shop page for the public; admins still see the shop.
-// Rendered per request so the switch and the admin bypass take effect straight away.
-export const dynamic = 'force-dynamic';
-
-export default async function StoreLayout({ children }: { children: ReactNode }) {
-  if (await shopClosedForVisitor()) return <ComingSoon />;
+// Coming Soon mode is applied per section: the shop itself ((shop)/layout.tsx) and new sign-ups
+// close, while My Account, Contact and order confirmations stay open so existing customers can
+// still sign in and reach their orders and subscriptions.
+export default function StoreLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
