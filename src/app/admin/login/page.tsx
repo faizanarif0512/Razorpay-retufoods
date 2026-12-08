@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Lock, Mail, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
+import TotpQr from '@/components/admin/TotpQr';
+import RecoveryCodes from '@/components/admin/RecoveryCodes';
 import '../../admin-ui.css';
 
 export default function AdminLoginPage() {
@@ -17,6 +19,11 @@ export default function AdminLoginPage() {
   const [step, setStep] = useState<'none' | 'code' | 'setup'>('none');
   const [code, setCode] = useState('');
   const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
+  // Lost phone: sign in with a one-time recovery code instead of the 6-digit code
+  const [useRecovery, setUseRecovery] = useState(false);
+  // Shown once, right after two-step is first turned on
+  const [newCodes, setNewCodes] = useState<string[] | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +54,22 @@ export default function AdminLoginPage() {
       }
       if (!res.ok || !data?.success) {
         throw new Error(data?.error || (res.status >= 500 ? 'The server is busy. Please try again.' : 'Authentication failed'));
+      }
+
+      // Two-step just turned on: show the recovery codes once before going in
+      if (Array.isArray(data.recoveryCodes) && data.recoveryCodes.length) {
+        setNewCodes(data.recoveryCodes);
+        setLoading(false);
+        return;
+      }
+      if (typeof data.recoveryCodesLeft === 'number') {
+        setNotice(
+          data.recoveryCodesLeft <= 2
+            ? `Signed in with a recovery code. Only ${data.recoveryCodesLeft} left: create new ones in Settings → Team.`
+            : `Signed in with a recovery code (${data.recoveryCodesLeft} left).`
+        );
+        setTimeout(() => window.location.replace('/admin'), 1800);
+        return;
       }
 
       // Full navigation so the new session cookie is used straight away
@@ -85,7 +108,12 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        {/* Form */}
+        {notice && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">{notice}</div>}
+
+        {newCodes ? (
+          <RecoveryCodes codes={newCodes} email={email.trim()} onDone={() => window.location.replace('/admin')} doneLabel="I’ve saved them, go to the dashboard" />
+        ) : (
+        /* Form */
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Admin Email</label>
@@ -123,28 +151,67 @@ export default function AdminLoginPage() {
               {step === 'setup' && setup && (
                 <div className="space-y-2 text-[11px] text-gray-600">
                   <p>First time: add your admin account to an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password or similar).</p>
-                  <ol className="list-decimal pl-4 space-y-1">
-                    <li>In the app, choose <b>Add account → Enter a setup key</b> (or open the link below on your phone).</li>
-                    <li>Account: <b>Retü Admin</b> · Key: <code className="select-all break-all rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-retu-charcoal">{setup.secret.replace(/(.{4})/g, '$1 ').trim()}</code> · Time-based</li>
-                    <li>Type the 6-digit code it shows below.</li>
-                  </ol>
-                  <a href={setup.otpauthUrl} className="underline text-retu-pink">Open in authenticator app (on phone)</a>
+                  <p className="font-semibold text-gray-700">Scan this with your authenticator app:</p>
+                  <TotpQr value={setup.otpauthUrl} />
+                  <details className="rounded-lg bg-white px-3 py-2">
+                    <summary className="cursor-pointer font-semibold text-gray-700">Can’t scan? Enter the key instead</summary>
+                    <p className="mt-1.5">
+                      In the app choose <b>Add account → Enter a setup key</b>. Account: <b>Retü Admin</b> · Key:{' '}
+                      <code className="select-all break-all rounded bg-gray-50 px-1.5 py-0.5 font-mono text-[11px] text-retu-charcoal">{setup.secret.replace(/(.{4})/g, '$1 ').trim()}</code> · Time-based.
+                      On a phone you can also <a href={setup.otpauthUrl} className="underline text-retu-pink">open it in the app</a>.
+                    </p>
+                  </details>
+                  <p>Then type the 6-digit code it shows below.</p>
                 </div>
               )}
-              {step === 'code' && <p className="text-[11px] text-gray-600">Enter the 6-digit code from your authenticator app.</p>}
-              <input
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                required
-                maxLength={6}
-                pattern="[0-9]{6}"
-                placeholder="123456"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                aria-label="6-digit code"
-                className="w-full px-4 py-2.5 bg-white border border-retu-border rounded-xl text-center text-lg tracking-[0.4em] font-semibold text-retu-charcoal focus:outline-none focus:border-retu-charcoal"
-              />
+              {step === 'code' && (
+                <p className="text-[11px] text-gray-600">
+                  {useRecovery ? 'Enter one of your recovery codes (like ABCD-EFGH). Each works once.' : 'Enter the 6-digit code from your authenticator app.'}
+                </p>
+              )}
+              {useRecovery && step === 'code' ? (
+                <input
+                  key="recovery"
+                  autoComplete="off"
+                  autoFocus
+                  required
+                  maxLength={9}
+                  pattern="[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}"
+                  placeholder="ABCD-EFGH"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9))}
+                  aria-label="Recovery code"
+                  className="w-full px-4 py-2.5 bg-white border border-retu-border rounded-xl text-center text-lg tracking-[0.2em] font-mono font-semibold text-retu-charcoal focus:outline-none focus:border-retu-charcoal"
+                />
+              ) : (
+                <input
+                  key="totp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  placeholder="123456"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                  aria-label="6-digit code"
+                  className="w-full px-4 py-2.5 bg-white border border-retu-border rounded-xl text-center text-lg tracking-[0.4em] font-semibold text-retu-charcoal focus:outline-none focus:border-retu-charcoal"
+                />
+              )}
+              {step === 'code' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUseRecovery(!useRecovery);
+                    setCode('');
+                    setError(null);
+                  }}
+                  className="text-[11px] font-semibold text-retu-pink underline"
+                >
+                  {useRecovery ? 'Use the 6-digit code instead' : 'Lost your phone? Use a recovery code'}
+                </button>
+              )}
             </div>
           )}
 
@@ -163,6 +230,7 @@ export default function AdminLoginPage() {
             )}
           </button>
         </form>
+        )}
 
       </div>
     </div>

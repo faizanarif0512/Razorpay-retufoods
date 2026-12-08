@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Loader2, Users, ShieldCheck, ShieldAlert, History, UserPlus } from 'lucide-react';
+import RecoveryCodes from './RecoveryCodes';
 
 // Owner only: admin accounts (Owner = master control, Operations = orders and inventory) and the activity log.
 const field = 'w-full px-3 py-2 bg-gray-50 border border-retu-border rounded-lg text-xs focus:bg-white focus:outline-none';
@@ -17,6 +18,30 @@ export default function AdminTeamPanel() {
   const [pwFor, setPwFor] = useState<string | null>(null);
   const [newPw, setNewPw] = useState('');
   const [log, setLog] = useState<any[] | null>(null);
+  const [shownCodes, setShownCodes] = useState<{ adminId: string; codes: string[] } | null>(null);
+
+  // New set of recovery codes: shown once here; any earlier set for that account stops working
+  const createCodes = async (a: any) => {
+    const ok = window.confirm(
+      a.recovery_codes_left
+        ? `Create new recovery codes for ${a.email}? The ${a.recovery_codes_left} unused code(s) from before will stop working.`
+        : `Create recovery codes for ${a.email}? They’re shown once, so be ready to save them.`
+    );
+    if (!ok) return;
+    setBusy(a.id + 'rc');
+    setMsg(null);
+    try {
+      const d = await fetch('/api/admin/team', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id, action: 'recovery_codes' }) }).then((r) => r.json());
+      if (!d.success) throw new Error(d.error);
+      setAdmins(d.admins);
+      setShownCodes({ adminId: a.id, codes: d.recoveryCodes });
+      loadLog();
+    } catch (e: any) {
+      setMsg({ ok: false, text: e.message || 'Could not create recovery codes' });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const load = () =>
     fetch('/api/admin/team', { cache: 'no-store' })
@@ -93,13 +118,23 @@ export default function AdminTeamPanel() {
                     <span className="flex items-center gap-1">{a.totp_enabled ? <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> : <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />}{a.totp_enabled ? 'Two-step on' : 'Two-step set up at next sign-in'}</span>
                     <span>Last sign-in {when(a.last_login_at)}</span>
                     <span>{a.active_sessions} active session{a.active_sessions === 1 ? '' : 's'}</span>
+                    {a.totp_enabled && (
+                      <span className={a.recovery_codes_left <= 2 ? 'font-semibold text-amber-700' : ''}>
+                        {a.recovery_codes_left} recovery code{a.recovery_codes_left === 1 ? '' : 's'} left
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button className={btn} disabled={!!busy} onClick={() => window.confirm(a.id === you ? 'Sign out of your other devices? This one stays signed in.' : `Sign ${a.email} out of every device?`) && call(a.id + 'so', 'PATCH', { id: a.id, action: 'signout' }, 'Signed out of every device.')}>{a.id === you ? 'Sign out other devices' : 'Sign out everywhere'}</button>
                   <button className={btn} disabled={!!busy} onClick={() => setPwFor(pwFor === a.id ? null : a.id)}>Set password</button>
                   {a.totp_enabled && (
-                    <button className={btn} disabled={!!busy} onClick={() => window.confirm(`Reset two-step verification for ${a.email}? They set it up again at their next sign-in (use when a phone is lost).`) && call(a.id + '2f', 'PATCH', { id: a.id, action: 'reset_2fa' }, 'Two-step verification reset.')}>Reset two-step</button>
+                    <button className={btn} disabled={!!busy} onClick={() => createCodes(a)}>
+                      {a.recovery_codes_left ? 'New recovery codes' : 'Create recovery codes'}
+                    </button>
+                  )}
+                  {a.totp_enabled && (
+                    <button className={btn} disabled={!!busy} onClick={() => window.confirm(`Reset two-step verification for ${a.email}? They set it up again at their next sign-in (use when a phone is lost and no recovery codes are left). Their recovery codes stop working too.`) && call(a.id + '2f', 'PATCH', { id: a.id, action: 'reset_2fa' }, 'Two-step verification reset.')}>Reset two-step</button>
                   )}
                   {a.id !== you && (
                     <>
@@ -113,6 +148,9 @@ export default function AdminTeamPanel() {
                   )}
                 </div>
               </div>
+              {shownCodes && shownCodes.adminId === a.id && (
+                <RecoveryCodes codes={shownCodes.codes} email={a.email} onDone={() => setShownCodes(null)} doneLabel="Done, I’ve saved them" />
+              )}
               {pwFor === a.id && (
                 <div className="flex flex-wrap items-center gap-2">
                   <input type="password" autoComplete="new-password" className={`${field} max-w-[260px]`} placeholder="New password (12+ characters)" value={newPw} onChange={(e) => setNewPw(e.target.value)} />

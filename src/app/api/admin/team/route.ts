@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin, revokeAllSessions } from '@/lib/auth/adminAccess';
 import { getSupabase } from '@/lib/db/supabase';
 import { hashPassword } from '@/lib/db/password';
+import { generateRecoveryCodes, remainingRecoveryCodes, deleteRecoveryCodes } from '@/lib/auth/recovery';
 
 // Owner only: manage admin accounts. Passwords are typed by the owner and stored hashed only.
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status });
@@ -15,7 +16,8 @@ async function list() {
   ]);
   const live = new Map<string, number>();
   for (const s of sessions || []) live.set(s.admin_id, (live.get(s.admin_id) || 0) + 1);
-  return (admins || []).map((a: any) => ({ ...a, active_sessions: live.get(a.id) || 0 }));
+  const codesLeft = await remainingRecoveryCodes((admins || []).map((a: any) => a.id));
+  return (admins || []).map((a: any) => ({ ...a, active_sessions: live.get(a.id) || 0, recovery_codes_left: codesLeft[a.id] || 0 }));
 }
 
 export async function GET(req: NextRequest) {
@@ -82,8 +84,17 @@ export async function PATCH(req: NextRequest) {
       break;
     case 'reset_2fa':
       await sb.from('admin_users').update({ totp_enabled: false, totp_secret: null, totp_last_step: null }).eq('id', id);
+      // Old backup codes go too; new ones are created when two-step is set up again
+      await deleteRecoveryCodes(id);
       await revokeAllSessions(id, keep);
       break;
+    case 'recovery_codes': {
+      // New set of 10 (any earlier set stops working); shown once to the owner, who passes them on
+      const { data: target2 } = await sb.from('admin_users').select('totp_enabled').eq('id', id).maybeSingle();
+      if (!target2?.totp_enabled) return fail('Two-step isn’t set up on this account yet. Codes are created when it is.');
+      const codes = await generateRecoveryCodes(id);
+      return NextResponse.json({ success: true, admins: await list(), recoveryCodes: codes });
+    }
     case 'signout':
       await revokeAllSessions(id, keep);
       break;
