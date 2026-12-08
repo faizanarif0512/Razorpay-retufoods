@@ -95,21 +95,37 @@ export default function GutShotClient({
     if (freq === 'intro' && introBlocked && sortedPlans[0]) setFreq(sortedPlans.find((p) => p.interval_weeks === 2)?.id || sortedPlans[0].id);
   }, [introBlocked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function checkPin(value = pin) {
+  // Returns the result too, so Buy now can check a typed PIN itself instead of needing a second click
+  async function checkPin(value = pin): Promise<'ok' | 'no' | 'bad' | 'idle'> {
     const p = value.trim();
-    if (!/^\d{6}$/.test(p)) return setPinState({ s: 'bad' });
+    if (!/^\d{6}$/.test(p)) {
+      setPinState({ s: 'bad' });
+      return 'bad';
+    }
     setPinState({ s: 'checking' });
     try {
       const d = await fetch(`/api/pincode/${p}`).then((r) => r.json());
-      if (!d.success || !d.valid) return setPinState({ s: 'bad' });
+      if (!d.success || !d.valid) {
+        setPinState({ s: 'bad' });
+        return 'bad';
+      }
       setPinState(d.serviceable ? { s: 'ok', city: d.city } : { s: 'no', city: d.city });
       try {
         localStorage.setItem('retu_pin', p);
       } catch {}
+      return d.serviceable ? 'ok' : 'no';
     } catch {
       setPinState({ s: 'idle' });
+      return 'idle';
     }
   }
+
+  // Coming back with the browser Back button must not leave the button stuck on its spinner
+  useEffect(() => {
+    const reset = () => setBusy(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
 
   // Gallery: the selected pack first, then its other photos; empty slots keep the wireframe labels
   const images = useMemo(() => [sp?.imageUrl, ...(sp?.gallery || [])].filter(Boolean) as string[], [sp]);
@@ -127,7 +143,22 @@ export default function GutShotClient({
   async function proceed() {
     setError(null);
     if (!sp) return setError('This pack is coming soon. Please choose the Lychee & Mango launch pack.');
-    if (pinState.s !== 'ok') return setError(pinState.s === 'no' ? 'We don’t deliver chilled to this PIN code yet.' : 'Check delivery to your PIN code first.');
+    // A typed PIN that was not checked yet is checked now, in the same click
+    let pinResult: string = pinState.s;
+    if (pinResult !== 'ok' && /^\d{6}$/.test(pin.trim())) {
+      setBusy(true);
+      pinResult = await checkPin(pin);
+      setBusy(false);
+    }
+    if (pinResult !== 'ok') {
+      return setError(
+        pinResult === 'no'
+          ? 'We don’t deliver chilled to this PIN code yet.'
+          : pinResult === 'idle' && /^\d{6}$/.test(pin.trim())
+            ? 'We couldn’t check your PIN code. Please try again.'
+            : 'Enter your 6-digit PIN code to check delivery.'
+      );
+    }
     if (freq === 'intro') {
       if (introBlocked) return setError('The introductory six-pack is for first-time customers. Choose a 2-week or 4-week plan.');
       setBusy(true);
@@ -283,7 +314,14 @@ export default function GutShotClient({
             <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); checkPin(); }}>
               <input
                 value={pin}
-                onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setPinState({ s: 'idle' }); }}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+                  setPin(v);
+                  setError(null);
+                  // Checked as soon as all six digits are in, no extra click needed
+                  if (v.length === 6) checkPin(v);
+                  else setPinState({ s: 'idle' });
+                }}
                 inputMode="numeric"
                 maxLength={6}
                 placeholder="e.g. 560038"
