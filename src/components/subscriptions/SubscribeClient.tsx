@@ -53,7 +53,7 @@ export default function SubscribeClient() {
   const [selected, setSelected] = useState<string>('plan_2wk');
   // One email ↔ one mobile number: an account's saved number can't be changed here
   const [phoneLocked, setPhoneLocked] = useState(false);
-  const [form, setForm] = useState({ name: '', phone: '', address_line1: '', address_line2: '', city: 'Bengaluru', state: 'Karnataka', postal_code: '' });
+  const [form, setForm] = useState({ name: '', phone: '', receiver_phone: '', address_line1: '', address_line2: '', city: 'Bengaluru', state: 'Karnataka', postal_code: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ orderReference: string } | null>(null);
@@ -71,6 +71,7 @@ export default function SubscribeClient() {
           const d = String(data.customer.phone || '').replace(/\D/g, '').slice(-10);
           setPhoneLocked(/^[6-9]\d{9}$/.test(d) && d !== '9999999999');
           setForm((f) => ({
+            ...f,
             name: data.customer.name || f.name,
             phone: String(data.customer.phone || '').replace(/\D/g, '').slice(-10).replace(/^9999999999$/, '') || f.phone,
             address_line1: data.customer.address_line1 || f.address_line1,
@@ -276,19 +277,27 @@ export default function SubscribeClient() {
                 <SavedAddressPicker
                   signedIn={eligibility.signedIn}
                   onPick={(a) =>
-                    setForm({
-                      name: a.name,
-                      phone: a.phone,
-                      address_line1: a.address_line1,
-                      address_line2: a.address_line2 || '',
-                      city: a.city,
-                      state: a.state,
-                      postal_code: a.postal_code,
+                    setForm((f) => {
+                      const digits = (v: string) => (v || '').replace(/D/g, '').slice(-10);
+                      // The account's own number stays; a different number on the address becomes the receiver's phone
+                      const phone = phoneLocked ? f.phone : f.phone || a.phone;
+                      return {
+                        ...f,
+                        name: a.name,
+                        phone,
+                        receiver_phone: a.phone && digits(a.phone) !== digits(phone) ? digits(a.phone) : '',
+                        address_line1: a.address_line1,
+                        address_line2: a.address_line2 || '',
+                        city: a.city,
+                        state: a.state,
+                        postal_code: a.postal_code,
+                      };
                     })
                   }
                 />
                 <Field label="Full name" value={form.name} onChange={set('name')} required />
                 <Field label={phoneLocked ? 'Mobile number (linked to your account)' : 'Mobile number'} type="tel" value={form.phone} onChange={set('phone')} readOnly={phoneLocked} required />
+                <Field label="Receiver’s phone (optional, if someone else will receive it)" type="tel" value={form.receiver_phone} onChange={(e: any) => setForm((f) => ({ ...f, receiver_phone: String(e.target.value).replace(/D/g, '').slice(0, 10) }))} inputMode="numeric" maxLength={10} />
                 <Field label="Address line 1" value={form.address_line1} onChange={set('address_line1')} required />
                 <Field label="Address line 2 (optional)" value={form.address_line2} onChange={set('address_line2')} />
                 <div className="grid gap-4 sm:grid-cols-2">

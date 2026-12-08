@@ -1,3 +1,4 @@
+import { receiverPhone, isValidReceiverPhone } from '@/lib/receiverPhone';
 import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { checkPincode, NOT_SERVICEABLE_MESSAGE } from '@/lib/db/pincodes';
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
       shipping_state,
       shipping_postal_code,
       shipping_country,
+      shipping_phone,
       items,
       notes,
     } = body;
@@ -46,6 +48,9 @@ export async function POST(req: NextRequest) {
     }
     if (!customer_phone || customer_phone.trim().length < 10) {
       return NextResponse.json({ success: false, error: 'Valid 10-digit phone number is required' }, { status: 400 });
+    }
+    if (!isValidReceiverPhone(shipping_phone)) {
+      return NextResponse.json({ success: false, error: 'Receiver’s phone must be a valid 10-digit mobile number' }, { status: 400 });
     }
     if (!shipping_address_line1 || !shipping_address_line1.trim()) {
       return NextResponse.json({ success: false, error: 'Address line 1 is required' }, { status: 400 });
@@ -172,7 +177,7 @@ export async function POST(req: NextRequest) {
     // Keep the address in the customer's address book for next time
     await rememberAddress(customer.id, {
       name: customer_name.trim(),
-      phone: customer_phone.trim(),
+      phone: receiverPhone(shipping_phone, customer_phone) || customer_phone.trim(),
       address_line1: shipping_address_line1.trim(),
       address_line2: shipping_address_line2?.trim() || null,
       city: shipping_city.trim(),
@@ -192,6 +197,7 @@ export async function POST(req: NextRequest) {
       shipping_state: shipping_state.trim(),
       shipping_postal_code: shipping_postal_code.trim(),
       shipping_country: shipping_country?.trim() || 'India',
+      shipping_phone: receiverPhone(shipping_phone, customer_phone),
       items,
       notes,
       order_type: 'trial',

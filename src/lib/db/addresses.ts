@@ -194,7 +194,7 @@ export function addressChangeRule(order: Pick<Order, 'created_at' | 'payment_sta
 
 const addressOf = (o: any) => ({
   name: o.customer_name,
-  phone: o.customer_phone,
+  phone: o.shipping_phone || o.customer_phone,
   address_line1: o.shipping_address_line1,
   address_line2: o.shipping_address_line2,
   city: o.shipping_city,
@@ -207,7 +207,8 @@ export async function applyOrderAddress(order: Order, a: AddressInput, changedBy
   const sb = getSupabase();
   check(await sb.from('orders').update({
     customer_name: a.name,
-    customer_phone: a.phone,
+    // The account phone stays; the address's phone becomes the receiver's phone
+    shipping_phone: a.phone || null,
     shipping_address_line1: a.address_line1,
     shipping_address_line2: a.address_line2,
     shipping_city: a.city,

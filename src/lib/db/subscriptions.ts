@@ -1,3 +1,4 @@
+import { receiverPhone } from '@/lib/receiverPhone';
 import crypto from 'crypto';
 import { getSupabase } from './supabase';
 import { getOrderById, getOrderByRazorpayPaymentId, generateOrderReference, markOrderPaid } from './service';
@@ -38,6 +39,7 @@ export interface Subscription {
   shipping_state: string;
   shipping_postal_code: string;
   shipping_country: string;
+  shipping_phone?: string | null;
   paid_count: number;
   current_start: string | null;
   current_end: string | null;
@@ -56,6 +58,8 @@ export interface Subscription {
 export interface ShippingAddress {
   name: string;
   phone: string;
+  /** Receiver's phone when someone else takes the delivery */
+  receiver_phone?: string | null;
   address_line1: string;
   address_line2?: string | null;
   city: string;
@@ -184,6 +188,7 @@ export async function createPendingSubscription(
     shipping_city: address.city.trim(),
     shipping_state: address.state.trim(),
     shipping_postal_code: address.postal_code.trim(),
+    shipping_phone: receiverPhone(address.receiver_phone, address.phone),
     created_at: now,
     updated_at: now,
   }));
@@ -236,7 +241,8 @@ export async function markSubscriptionPaymentFailed(sub: Subscription, status: S
 export async function updateSubscriptionAddress(subId: string, address: ShippingAddress): Promise<Subscription> {
   check(await getSupabase().from('subscriptions').update({
     customer_name: address.name.trim(),
-    customer_phone: address.phone.trim(),
+    // The account phone stays; the address's phone becomes the receiver's phone
+    shipping_phone: address.phone?.trim() || null,
     shipping_address_line1: address.address_line1.trim(),
     shipping_address_line2: address.address_line2?.trim() || null,
     shipping_city: address.city.trim(),
@@ -304,6 +310,7 @@ export async function createSubscriptionCycleOrder(
     shipping_state: sub.shipping_state,
     shipping_postal_code: sub.shipping_postal_code,
     shipping_country: sub.shipping_country,
+    shipping_phone: sub.shipping_phone || null,
     subtotal_paise: plan.price_paise,
     discount_paise: 0,
     tax_paise: 0,

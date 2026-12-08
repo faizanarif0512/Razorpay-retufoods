@@ -1,3 +1,4 @@
+import { receiverPhone, isValidReceiverPhone } from '@/lib/receiverPhone';
 import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse } from 'next/server';
 import { checkPincode, NOT_SERVICEABLE_MESSAGE } from '@/lib/db/pincodes';
@@ -19,11 +20,14 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { plan_id, name, phone, address_line1, address_line2, city, state, postal_code } = body || {};
+    const { plan_id, name, phone, receiver_phone, address_line1, address_line2, city, state, postal_code } = body || {};
 
     if (!name?.trim()) return NextResponse.json({ success: false, error: 'Full name is required' }, { status: 400 });
     if (!phone || phone.replace(/\D/g, '').length < 10) {
       return NextResponse.json({ success: false, error: 'Valid 10-digit phone number is required' }, { status: 400 });
+    }
+    if (!isValidReceiverPhone(receiver_phone)) {
+      return NextResponse.json({ success: false, error: 'Receiver’s phone must be a valid 10-digit mobile number' }, { status: 400 });
     }
     if (!address_line1?.trim() || !city?.trim() || !state?.trim()) {
       return NextResponse.json({ success: false, error: 'Delivery address, city and state are required' }, { status: 400 });
@@ -57,9 +61,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'This plan is temporarily out of stock. Please try again soon.' }, { status: 409 });
     }
 
-    const address = { name, phone, address_line1, address_line2, city, state, postal_code };
+    const address = { name, phone, receiver_phone: receiverPhone(receiver_phone, phone), address_line1, address_line2, city, state, postal_code };
     await updateCustomerProfile(customer.id, { name, phone, address_line1, address_line2, city, state, postal_code } as any);
-    await rememberAddress(customer.id, { ...address, address_line2: address_line2 || null });
+    await rememberAddress(customer.id, { name, phone: address.receiver_phone || phone, address_line1, address_line2: address_line2 || null, city, state, postal_code });
     const { subscription, isSimulator } = await createPendingSubscription(customer, plan, address);
 
     return NextResponse.json({

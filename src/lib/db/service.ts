@@ -186,6 +186,7 @@ export interface CreateOrderInput {
   shipping_state: string;
   shipping_postal_code: string;
   shipping_country?: string;
+  shipping_phone?: string | null;
   items: { variant_id: string; quantity: number }[];
   notes?: string;
   order_type?: 'one_time' | 'trial';
@@ -213,6 +214,7 @@ export async function createOrderWithReservation(input: CreateOrderInput): Promi
     shipping_state: input.shipping_state.trim(),
     shipping_postal_code: input.shipping_postal_code.trim(),
     shipping_country: input.shipping_country?.trim() || 'India',
+    shipping_phone: input.shipping_phone || null,
     subtotal_paise: validation.subtotal_paise,
     discount_paise: validation.discount_paise,
     tax_paise: validation.tax_paise,

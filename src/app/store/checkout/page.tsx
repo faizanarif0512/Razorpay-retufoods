@@ -44,6 +44,7 @@ export default function CheckoutPage() {
     shipping_city: '',
     shipping_state: 'Karnataka',
     shipping_postal_code: '',
+    shipping_phone: '',
     notes: '',
   });
 
@@ -477,6 +478,11 @@ export default function CheckoutPage() {
                       shipping_city: a.city,
                       shipping_state: a.state,
                       shipping_postal_code: a.postal_code,
+                      // A saved address with someone else's number fills the receiver's phone
+                      shipping_phone:
+                        a.phone && a.phone.replace(/D/g, '').slice(-10) !== (prev.customer_phone || '').replace(/D/g, '').slice(-10)
+                          ? a.phone.replace(/D/g, '').slice(-10)
+                          : '',
                     }))
                   }
                 />
@@ -505,6 +511,22 @@ export default function CheckoutPage() {
                       onChange={handleInputChange}
                       className="w-full px-3.5 py-2.5 bg-gray-50 border border-retu-border rounded-lg text-xs text-retu-charcoal focus:bg-white focus:outline-none focus:border-retu-charcoal transition-colors"
                     />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">Receiver’s Phone (Optional)</label>
+                    <input
+                      type="tel"
+                      name="shipping_phone"
+                      inputMode="numeric"
+                      maxLength={10}
+                      pattern="[6-9][0-9]{9}"
+                      placeholder="If someone else will receive the order"
+                      value={formData.shipping_phone}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, shipping_phone: e.target.value.replace(/D/g, '').slice(0, 10) }))}
+                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-retu-border rounded-lg text-xs text-retu-charcoal focus:bg-white focus:outline-none focus:border-retu-charcoal transition-colors"
+                    />
+                    <p className="mt-1 text-[11px] text-gray-500">The courier will call this number for delivery. Leave blank to use your own.</p>
                   </div>
 
                   <div>

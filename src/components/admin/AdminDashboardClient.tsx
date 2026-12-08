@@ -605,6 +605,7 @@ export default function AdminDashboardClient({
                   {/* Customer & Address */}
                   <div className="p-4 bg-retu-warm-white rounded-xl text-xs space-y-1">
                     <p><strong>Customer:</strong> {selectedOrder.customer_name} ({selectedOrder.customer_email}, {selectedOrder.customer_phone})</p>
+                    {selectedOrder.shipping_phone && <p><strong>Receiver’s phone:</strong> {selectedOrder.shipping_phone}</p>}
                     <p><strong>Address:</strong> {selectedOrder.shipping_address_line1}, {selectedOrder.shipping_city}, {selectedOrder.shipping_state} - {selectedOrder.shipping_postal_code}</p>
                     <p><strong>Razorpay Payment ID:</strong> {selectedOrder.razorpay_payment_id || 'Awaiting Payment'}</p>
                   </div>

@@ -76,7 +76,7 @@ export default function AddressForm({
         <input required value={value.name} onChange={set('name')} className={input} />
       </label>
       <label className="block">
-        <span className="text-xs font-semibold">Mobile number *</span>
+        <span className="text-xs font-semibold">Receiver’s mobile number * <span className="font-normal text-gray-500">(who will take the delivery)</span></span>
         <input required type="tel" value={value.phone} onChange={set('phone')} className={input} />
       </label>
       <label className="block sm:col-span-2">

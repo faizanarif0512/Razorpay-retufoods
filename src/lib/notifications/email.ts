@@ -225,7 +225,7 @@ DancingEarth Food Private Limited, Bengaluru.
   await sendTransactionalEmail({
     to: adminEmail,
     subject: `[NEW ORDER PAID] ${order.order_reference} - ₹${totalInr} by ${order.customer_name} (Invoice Attached)`,
-    html: `<p>New paid order received:</p><p>Ref: <strong>${order.order_reference}</strong><br/>Invoice: <strong>${invoiceNumber}</strong><br/>Customer: ${order.customer_name} (${order.customer_email}, ${order.customer_phone})<br/>Amount: ₹${totalInr}<br/>Address: ${order.shipping_city}, ${order.shipping_state}</p><p><em>Official tax invoice PDF is attached to this notification.</em></p>`,
+    html: `<p>New paid order received:</p><p>Ref: <strong>${order.order_reference}</strong><br/>Invoice: <strong>${invoiceNumber}</strong><br/>Customer: ${order.customer_name} (${order.customer_email}, ${order.customer_phone})<br/>${order.shipping_phone ? `Receiver's phone: ${order.shipping_phone}<br/>` : ''}Amount: ₹${totalInr}<br/>Address: ${order.shipping_city}, ${order.shipping_state}</p><p><em>Official tax invoice PDF is attached to this notification.</em></p>`,
     text: `New paid order: ${order.order_reference}\nInvoice: ${invoiceNumber}\nCustomer: ${order.customer_name} (${order.customer_email})\nAmount: ₹${totalInr}\nCity: ${order.shipping_city}\n\nInvoice PDF is attached.`,
     attachments: pdfAttachment ? [pdfAttachment] : undefined,
   });
@@ -1010,7 +1010,7 @@ export async function sendSubscriptionCancelledEmail(info: SubscriptionEmailInfo
 // Tells the team (and the customer) that a delivery address changed before dispatch
 export async function sendAddressChangedAlert(updated: Order, previous: Order): Promise<void> {
   const fmt = (o: Order) =>
-    `${o.customer_name}, ${o.shipping_address_line1}${o.shipping_address_line2 ? ', ' + o.shipping_address_line2 : ''}, ${o.shipping_city}, ${o.shipping_state} ${o.shipping_postal_code} · ${o.customer_phone}`;
+    `${o.customer_name}, ${o.shipping_address_line1}${o.shipping_address_line2 ? ', ' + o.shipping_address_line2 : ''}, ${o.shipping_city}, ${o.shipping_state} ${o.shipping_postal_code} · ${o.shipping_phone || o.customer_phone}`;
   const adminEmail = process.env.EMAIL_ADMIN_NOTIFY || 'faizan.loyola@gmail.com';
   await sendTransactionalEmail({
     to: adminEmail,

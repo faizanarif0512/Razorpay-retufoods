@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
 
     const header = [
       'Order ref', 'Order date (IST)', 'Order type', 'Payment status', 'Fulfilment status', 'Cancellation',
-      'Customer name', 'Email', 'Phone', 'Address line 1', 'Address line 2', 'City', 'State', 'PIN code', 'Country',
+      'Customer name', 'Email', 'Phone', 'Receiver phone', 'Address line 1', 'Address line 2', 'City', 'State', 'PIN code', 'Country',
       'Items', 'Units', 'Subtotal (₹)', 'Discount (₹)', 'Tax (₹)', 'Shipping (₹)', 'Total (₹)',
       'Razorpay order ID', 'Razorpay payment ID', 'Courier', 'Tracking no.', 'Subscription ID', 'Notes',
     ];
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
       const items = (o.order_items || []) as any[];
       return [
         o.order_reference, ist(o.created_at), o.order_type, o.payment_status, o.fulfilment_status, o.cancellation_status || '',
-        o.customer_name, o.customer_email, o.customer_phone, o.shipping_address_line1, o.shipping_address_line2 || '',
+        o.customer_name, o.customer_email, o.customer_phone, o.shipping_phone || '', o.shipping_address_line1, o.shipping_address_line2 || '',
         o.shipping_city, o.shipping_state, o.shipping_postal_code, o.shipping_country,
         items.map((i) => `${i.product_name}${i.variant_name ? ` (${i.variant_name})` : ''} x${i.quantity}`).join('; '),
         items.reduce((s, i) => s + (Number(i.quantity) || 0), 0),

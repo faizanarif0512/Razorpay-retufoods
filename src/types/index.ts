@@ -73,6 +73,7 @@ export interface Order {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
+  shipping_phone?: string | null;
   shipping_address_line1: string;
   shipping_address_line2: string | null;
   shipping_city: string;

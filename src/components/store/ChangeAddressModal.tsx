@@ -20,7 +20,7 @@ export default function ChangeAddressModal({
   const isSubscription = order.order_type === 'subscription' && order.subscription_id;
   const [saved, setSaved] = useState<Saved[]>([]);
   const [choice, setChoice] = useState<string>('new');
-  const [draft, setDraft] = useState<AddressFields>({ ...EMPTY_ADDRESS, name: order.customer_name, phone: order.customer_phone });
+  const [draft, setDraft] = useState<AddressFields>({ ...EMPTY_ADDRESS, name: order.customer_name, phone: order.shipping_phone || order.customer_phone });
   const [deliverable, setDeliverable] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

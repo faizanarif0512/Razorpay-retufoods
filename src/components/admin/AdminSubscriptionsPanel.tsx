@@ -120,6 +120,7 @@ export default function AdminSubscriptionsPanel() {
                       <p className="font-semibold">{s.customer_name}</p>
                       <p className="text-gray-500">{s.customer_email}</p>
                       <p className="text-gray-500">{s.customer_phone}</p>
+                      {s.shipping_phone && <p className="text-gray-500">Receiver: {s.shipping_phone}</p>}
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-semibold">{s.plan?.name}</p>

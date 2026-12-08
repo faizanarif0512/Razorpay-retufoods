@@ -130,7 +130,7 @@ export default function SavedAddressesPage() {
                     {a.label}
                     {a.is_default && <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold">Default</span>}
                   </p>
-                  <p className="mt-1 text-sm">{a.name} · {a.phone}</p>
+                  <p className="mt-1 text-sm">{a.name} · Receiver’s phone {a.phone}</p>
                   <p className="text-sm text-neutral-600">{formatAddress(a)}</p>
                   <p className={`mt-1 text-xs font-semibold ${a.serviceable ? 'text-emerald-700' : 'text-amber-700'}`}>
                     {a.serviceable ? '✓ We deliver here' : 'We don’t deliver to this PIN code yet'}
