@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Lock, Mail, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
 import '../../admin-ui.css';
@@ -10,6 +10,9 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('expired')) setError('You were signed out. Please sign in again.');
+  }, []);
   // Two-step verification: 'none' → password step; 'code' → enter app code; 'setup' → link the app first
   const [step, setStep] = useState<'none' | 'code' | 'setup'>('none');
   const [code, setCode] = useState('');

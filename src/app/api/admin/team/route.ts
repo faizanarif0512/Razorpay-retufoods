@@ -62,6 +62,8 @@ export async function PATCH(req: NextRequest) {
   const { data: target } = await sb.from('admin_users').select('id, role, is_active').eq('id', id).maybeSingle();
   if (!target) return fail('Admin not found', 404);
   const self = id === ctx.adminId;
+  // Actions on your own account sign out your other devices but keep this one
+  const keep = self ? ctx.sid : undefined;
 
   // The master account can't lock itself out
   if (self && ['deactivate', 'role'].includes(b.action)) return fail('You can’t remove your own owner access.');
@@ -80,10 +82,10 @@ export async function PATCH(req: NextRequest) {
       break;
     case 'reset_2fa':
       await sb.from('admin_users').update({ totp_enabled: false, totp_secret: null, totp_last_step: null }).eq('id', id);
-      await revokeAllSessions(id);
+      await revokeAllSessions(id, keep);
       break;
     case 'signout':
-      await revokeAllSessions(id);
+      await revokeAllSessions(id, keep);
       break;
     case 'role':
       await sb.from('admin_users').update({ role: b.role === 'owner' ? 'owner' : 'ops' }).eq('id', id);
@@ -94,7 +96,7 @@ export async function PATCH(req: NextRequest) {
       if (pw.length < 12) return fail('Use a password of at least 12 characters');
       const { hash, salt } = hashPassword(pw);
       await sb.from('admin_users').update({ password_hash: hash, password_salt: salt }).eq('id', id);
-      await revokeAllSessions(id);
+      await revokeAllSessions(id, keep);
       break;
     }
     default:

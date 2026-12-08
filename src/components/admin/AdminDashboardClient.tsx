@@ -100,6 +100,22 @@ export default function AdminDashboardClient({
   const [editPricePaise, setEditPricePaise] = useState<number>(0);
   const [editStock, setEditStock] = useState<number>(0);
 
+  // Signed out (session expired or revoked) → straight to the sign-in page, never a silent failure
+  useEffect(() => {
+    const original = window.fetch;
+    window.fetch = async (...args: Parameters<typeof fetch>) => {
+      const res = await original(...args);
+      const url = String(args[0] instanceof Request ? args[0].url : args[0]);
+      if (res.status === 401 && url.includes('/api/admin/') && !url.includes('/api/admin/login')) {
+        window.location.replace('/admin/login?expired=1');
+      }
+      return res;
+    };
+    return () => {
+      window.fetch = original;
+    };
+  }, []);
+
   // Preload the other tabs once the dashboard is idle, so they open instantly
   useEffect(() => {
     prefetchAdmin(isOwner ? ['/api/admin/analytics', '/api/admin/subscriptions', '/api/admin/batches', '/api/admin/locations', '/api/admin/settings', '/api/admin/marketing'] : ['/api/admin/subscriptions', '/api/admin/batches']);

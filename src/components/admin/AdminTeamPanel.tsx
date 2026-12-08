@@ -96,7 +96,7 @@ export default function AdminTeamPanel() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  <button className={btn} disabled={!!busy} onClick={() => window.confirm(`Sign ${a.email} out of every device?`) && call(a.id + 'so', 'PATCH', { id: a.id, action: 'signout' }, 'Signed out of every device.')}>Sign out everywhere</button>
+                  <button className={btn} disabled={!!busy} onClick={() => window.confirm(a.id === you ? 'Sign out of your other devices? This one stays signed in.' : `Sign ${a.email} out of every device?`) && call(a.id + 'so', 'PATCH', { id: a.id, action: 'signout' }, 'Signed out of every device.')}>{a.id === you ? 'Sign out other devices' : 'Sign out everywhere'}</button>
                   <button className={btn} disabled={!!busy} onClick={() => setPwFor(pwFor === a.id ? null : a.id)}>Set password</button>
                   {a.totp_enabled && (
                     <button className={btn} disabled={!!busy} onClick={() => window.confirm(`Reset two-step verification for ${a.email}? They set it up again at their next sign-in (use when a phone is lost).`) && call(a.id + '2f', 'PATCH', { id: a.id, action: 'reset_2fa' }, 'Two-step verification reset.')}>Reset two-step</button>
@@ -116,7 +116,7 @@ export default function AdminTeamPanel() {
               {pwFor === a.id && (
                 <div className="flex flex-wrap items-center gap-2">
                   <input type="password" autoComplete="new-password" className={`${field} max-w-[260px]`} placeholder="New password (12+ characters)" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
-                  <button className={btn} disabled={!!busy || newPw.length < 12} onClick={async () => { if (await call(a.id + 'pw', 'PATCH', { id: a.id, action: 'password', password: newPw }, 'Password changed; signed out of every device.')) { setPwFor(null); setNewPw(''); } }}>
+                  <button className={btn} disabled={!!busy || newPw.length < 12} onClick={async () => { if (await call(a.id + 'pw', 'PATCH', { id: a.id, action: 'password', password: newPw }, a.id === you ? 'Password changed; your other devices are signed out.' : 'Password changed; signed out of every device.')) { setPwFor(null); setNewPw(''); } }}>
                     Save password
                   </button>
                 </div>

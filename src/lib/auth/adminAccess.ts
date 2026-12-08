@@ -59,8 +59,11 @@ export async function revokeAdminSession(token: string | undefined): Promise<voi
   await getSupabase().from('admin_sessions').update({ revoked_at: new Date().toISOString() }).eq('id', sha(s.sid));
 }
 
-export async function revokeAllSessions(adminId: string): Promise<void> {
-  await getSupabase().from('admin_sessions').update({ revoked_at: new Date().toISOString() }).eq('admin_id', adminId).is('revoked_at', null);
+/** Signs an admin out of every device; `keepSid` keeps the caller's own current session. */
+export async function revokeAllSessions(adminId: string, keepSid?: string): Promise<void> {
+  let q = getSupabase().from('admin_sessions').update({ revoked_at: new Date().toISOString() }).eq('admin_id', adminId).is('revoked_at', null);
+  if (keepSid) q = q.neq('id', sha(keepSid));
+  await q;
 }
 
 export interface AdminContext extends AdminSession {
