@@ -14,14 +14,18 @@ export interface EmailPayload {
   html: string;
   text: string;
   attachments?: EmailAttachment[];
+  headers?: Record<string, string>;
+  /** Overrides the default From (e.g. a marketing sender) */
+  from?: string;
 }
 
 export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ success: boolean; messageId?: string; error?: string }> {
-  const provider = process.env.EMAIL_PROVIDER || (process.env.SMTP_HOST ? 'smtp' : 'console');
-  const fromAddress = process.env.EMAIL_FROM_ADDRESS || process.env.SMTP_FROM || 'orders@retufoods.com';
+  // EMAIL_PROVIDER=resend switches to Resend; otherwise SMTP whenever it is configured
+  const provider = process.env.EMAIL_PROVIDER === 'resend' ? 'resend' : process.env.SMTP_HOST ? 'smtp' : process.env.EMAIL_PROVIDER || 'console';
+  const fromAddress = payload.from || process.env.EMAIL_FROM_ADDRESS || process.env.SMTP_FROM || 'orders@retufoods.com';
 
   // 1. Production SMTP Transport (Universal: Gmail, Hostinger, Zoho, Amazon SES, Brevo, SendGrid, etc.)
-  if (provider === 'smtp' || process.env.SMTP_HOST) {
+  if (provider === 'smtp') {
     try {
       const port = Number(process.env.SMTP_PORT || 587);
       const isSecure = process.env.SMTP_SECURE === 'true' || port === 465;
@@ -45,6 +49,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ s
         html: payload.html,
         text: payload.text,
         attachments: payload.attachments,
+        headers: payload.headers,
       });
 
       console.log(`[SMTP EMAIL SENT] Subject: "${payload.subject}" to ${payload.to} (Message ID: ${info.messageId})${payload.attachments?.length ? ` [${payload.attachments.length} attachment(s)]` : ''}`);
@@ -74,6 +79,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ s
           subject: payload.subject,
           html: payload.html,
           text: payload.text,
+          headers: payload.headers,
         }),
       });
 

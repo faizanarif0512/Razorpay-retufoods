@@ -1,3 +1,4 @@
+import { setMarketingConsent } from '@/lib/db/marketing';
 import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createCustomer } from '@/lib/db/service';
@@ -35,6 +36,8 @@ export async function POST(req: NextRequest) {
       state,
       postal_code,
     });
+
+    if (body.marketing_opt_in === true) await setMarketingConsent(customer.id, true, 'register');
 
     // Send transactional welcome email asynchronously
     after(() => sendCustomerWelcomeEmail(customer).catch((err) => console.error('[WELCOME EMAIL ERROR]:', err)));

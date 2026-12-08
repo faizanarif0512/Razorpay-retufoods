@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { adminFetch, clearAdminCache, prefetchAdmin } from '@/lib/adminCache';
 import { useRouter } from 'next/navigation';
 import AdminSettingsPanel from './AdminSettingsPanel';
+import AdminMarketingPanel from './AdminMarketingPanel';
 import { TabDock } from './AdminUi';
 import AdminOverview from './AdminOverview';
 import OrderExportModal from './OrderExportModal';
@@ -29,6 +30,7 @@ import {
   X,
   AlertCircle,
   Store,
+  Mail,
 } from 'lucide-react';
 import { Order, Product } from '@/types';
 import AdminSubscriptionsPanel from './AdminSubscriptionsPanel';
@@ -53,7 +55,7 @@ export default function AdminDashboardClient({
   adminName,
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'subscriptions' | 'products' | 'batches' | 'locations' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'subscriptions' | 'products' | 'batches' | 'locations' | 'marketing' | 'settings'>('overview');
 
   // Orders State
   const [orders, setOrders] = useState<Order[]>(initialOrders);
@@ -95,7 +97,7 @@ export default function AdminDashboardClient({
 
   // Preload the other tabs once the dashboard is idle, so they open instantly
   useEffect(() => {
-    prefetchAdmin(['/api/admin/analytics', '/api/admin/subscriptions', '/api/admin/batches', '/api/admin/locations', '/api/admin/settings']);
+    prefetchAdmin(['/api/admin/analytics', '/api/admin/subscriptions', '/api/admin/batches', '/api/admin/locations', '/api/admin/settings', '/api/admin/marketing']);
   }, []);
 
   const handleLogout = async () => {
@@ -388,6 +390,16 @@ export default function AdminDashboardClient({
           </button>
 
           <button
+            onClick={() => setActiveTab('marketing')}
+            role="tab"
+            aria-selected={activeTab === 'marketing'}
+            className={`adm-tab ${activeTab === 'marketing' ? 'is-active' : ''}`}
+          >
+            <Mail className="w-4 h-4" />
+            <span>Marketing</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('settings')}
             role="tab"
             aria-selected={activeTab === 'settings'}
@@ -416,6 +428,7 @@ export default function AdminDashboardClient({
         {activeTab === 'subscriptions' && <AdminSubscriptionsPanel />}
         {activeTab === 'batches' && <AdminBatchesPanel />}
         {activeTab === 'locations' && <AdminLocationsPanel />}
+        {activeTab === 'marketing' && <AdminMarketingPanel adminEmail={adminEmail} />}
         {activeTab === 'settings' && <AdminSettingsPanel />}
 
         {activeTab === 'overview' && (

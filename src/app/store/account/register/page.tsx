@@ -1,5 +1,6 @@
 'use client';
 
+import MarketingOptIn from '@/components/store/MarketingOptIn';
 import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -12,6 +13,7 @@ function CustomerRegisterForm() {
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect') || '/store/account/orders';
 
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -56,6 +58,7 @@ function CustomerRegisterForm() {
           email: formData.email.trim().toLowerCase(),
           phone: formData.phone.trim(),
           password: formData.password,
+          marketing_opt_in: marketingOptIn,
           address_line1: formData.address_line1.trim(),
           city: formData.city.trim(),
           state: formData.state.trim(),
@@ -240,6 +243,8 @@ function CustomerRegisterForm() {
               />
             </div>
           </div>
+
+          <MarketingOptIn checked={marketingOptIn} onChange={setMarketingOptIn} />
 
           <button
             type="submit"

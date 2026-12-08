@@ -1,5 +1,6 @@
 'use client';
 
+import MarketingOptIn from '@/components/store/MarketingOptIn';
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -25,6 +26,7 @@ function CompleteProfileForm() {
   const [hasAddress, setHasAddress] = useState(false);
   const [hasPhone, setHasPhone] = useState(false);
   const [pinNote, setPinNote] = useState<string | null>(null);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [f, setF] = useState({
     name: '',
     phone: '',
@@ -100,6 +102,13 @@ function CompleteProfileForm() {
         body: JSON.stringify({ name: f.name, phone: f.phone }),
       }).then((r) => r.json());
       if (!p.success) throw new Error(p.error);
+      if (marketingOptIn) {
+        await fetch('/api/customer/marketing', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ optIn: true, source: 'google_signup' }),
+        }).catch(() => {});
+      }
 
       if (!hasAddress) {
         const a = await fetch('/api/customer/addresses', {
@@ -221,6 +230,8 @@ function CompleteProfileForm() {
               </div>
             </>
           )}
+
+          <MarketingOptIn checked={marketingOptIn} onChange={setMarketingOptIn} />
 
           <button
             type="submit"

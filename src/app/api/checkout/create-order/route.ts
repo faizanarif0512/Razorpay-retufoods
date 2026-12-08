@@ -1,3 +1,4 @@
+import { setMarketingConsent } from '@/lib/db/marketing';
 import { receiverPhone, isValidReceiverPhone } from '@/lib/receiverPhone';
 import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse, after } from 'next/server';
@@ -173,6 +174,9 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Only a ticked box records consent; an unticked box never removes an earlier yes
+    if (body.marketing_opt_in === true) await setMarketingConsent(customer.id, true, 'checkout');
 
     // Keep the address in the customer's address book for next time
     await rememberAddress(customer.id, {

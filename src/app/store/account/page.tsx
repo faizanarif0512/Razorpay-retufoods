@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import MarketingPreference from '@/components/store/MarketingPreference';
 import { User, Package, MapPin, LogOut, ArrowRight, Loader2, ShieldCheck, CalendarClock } from 'lucide-react';
 
 export default function CustomerAccountHub() {
@@ -164,6 +165,7 @@ export default function CustomerAccountHub() {
             </div>
           </Link>
 
+          <MarketingPreference />
         </div>
 
       </div>

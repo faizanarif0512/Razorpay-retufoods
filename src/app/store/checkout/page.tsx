@@ -1,5 +1,6 @@
 'use client';
 
+import MarketingOptIn from '@/components/store/MarketingOptIn';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -34,6 +35,7 @@ export default function CheckoutPage() {
   const [isExistingAccount, setIsExistingAccount] = useState(false);
 
   // Form State
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [formData, setFormData] = useState({
     customer_name: '',
     customer_email: '',
@@ -147,6 +149,7 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
+          marketing_opt_in: marketingOptIn,
           items: items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
         }),
       });
@@ -595,6 +598,8 @@ export default function CheckoutPage() {
                   className="w-full px-3.5 py-2.5 bg-gray-50 border border-retu-border rounded-lg text-xs text-retu-charcoal focus:bg-white focus:outline-none focus:border-retu-charcoal transition-colors"
                 />
               </div>
+
+              <MarketingOptIn checked={marketingOptIn} onChange={setMarketingOptIn} />
 
               {/* Submit to Payment */}
               <button
