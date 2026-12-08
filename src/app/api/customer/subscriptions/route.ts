@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
         const why = e?.error?.description || e?.message || '';
         console.error('[PLAN CHANGE ERROR]', why);
         return NextResponse.json(
-          { success: false, error: 'This plan change needs a quick re-authorisation. Please use the Change plan buttons again.' },
+          { success: false, error: 'This page is out of date. Please refresh the page and press the plan button again.' },
           { status: 400 }
         );
       }
