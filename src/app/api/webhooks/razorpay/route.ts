@@ -61,7 +61,7 @@ async function handleSubscriptionEvent(eventType: string, event: any) {
     case 'subscription.pending':
     case 'subscription.halted': {
       const halted = eventType === 'subscription.halted';
-      const reason = payment?.error_description || (halted ? 'All payment retries failed' : 'Payment attempt failed; Razorpay is retrying');
+      const reason = (halted ? 'All payment retries failed' : 'Payment attempt failed; retrying automatically');
       await syncSubscriptionFromRazorpay(sub, entity);
       await markSubscriptionPaymentFailed(sub, halted ? 'halted' : 'pending', reason);
       sendSubscriptionPaymentFailedEmails({ ...emailInfo, reason, halted }).catch(console.error);

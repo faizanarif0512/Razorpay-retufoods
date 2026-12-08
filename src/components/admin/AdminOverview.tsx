@@ -7,6 +7,7 @@ import {
   CalendarClock, Sparkles, ChevronRight, RefreshCw,
 } from 'lucide-react';
 import { AnimatedNumber, Odometer } from './AdminUi';
+import { FLAVOURS } from '@/lib/packs';
 import { AreaChart, StackedBars, Donut, Sparkline, ProgressRing, Heatmap, CHART, useChartLabels } from './charts';
 
 // Overview "command centre": every figure comes from /api/admin/analytics (real data only).
@@ -339,6 +340,108 @@ export default function AdminOverview({
               })()}
             </ul>
           ) : <div className="adm-skeleton h-[220px] w-full" />}
+        </Card>
+
+        {/* Box mixes: every variation of box that has been packed */}
+        <Card className="adm-span-7">
+          <CardHead icon={Package} title="Box mixes" hint="Every paid box by its exact mix of six-packs" />
+          {data?.boxes ? (
+            <>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {data.boxes.possible.map((x: A) => (
+                  <span key={x.size} className="rounded-full bg-[color:var(--adm-pink-50)] px-2.5 py-1 text-[11px]">
+                    <b>{x.size === 1 ? 'Single six-pack' : `${x.size}-pack box`}</b>: {x.seen} of {x.all} possible mixes seen
+                    {x.withPacksOnSale ? ` · ${x.withPacksOnSale} possible with packs on sale` : ''}
+                  </span>
+                ))}
+              </div>
+              {data.boxes.mixes.length ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[12px]">
+                    <thead>
+                      <tr className="text-left text-[color:var(--adm-muted)]">
+                        <th className="py-1.5 font-semibold">Mix</th>
+                        <th className="py-1.5 font-semibold">Box</th>
+                        <th className="py-1.5 font-semibold text-right">Boxes</th>
+                        <th className="py-1.5 font-semibold text-right">Revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.boxes.mixes.slice(0, 12).map((m: A) => (
+                        <tr key={m.key} className="border-t border-[color:var(--adm-line)]">
+                          <td className="py-2 pr-2 font-semibold">{m.label}</td>
+                          <td className="py-2 pr-2 text-[color:var(--adm-muted)]">{Object.entries(m.byType).map(([t, n]) => `${t} ×${n}`).join(' · ')}</td>
+                          <td className="py-2 text-right tabular-nums font-semibold">{m.boxes}</td>
+                          <td className="py-2 text-right tabular-nums">{rupees(m.revenue)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {data.boxes.mixes.length > 12 && <p className="mt-2 text-[11px] text-[color:var(--adm-muted)]">+ {data.boxes.mixes.length - 12} more mixes</p>}
+                </div>
+              ) : <p className="adm-empty">No paid boxes yet.</p>}
+            </>
+          ) : <div className="adm-skeleton h-[220px] w-full" />}
+        </Card>
+
+        {/* Pack demand */}
+        <Card className="adm-span-5">
+          <CardHead icon={ShoppingBag} title="Pack demand" hint="Six-packs sold, all packs including coming soon" />
+          {data?.boxes ? (
+            <>
+              <ul className="space-y-2.5">
+                {(() => {
+                  const max = Math.max(1, ...data.boxes.packs.map((x: A) => x.packs));
+                  return data.boxes.packs.map((x: A) => (
+                    <li key={x.key}>
+                      <div className="flex items-center justify-between gap-3 text-[12px]">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="flex shrink-0 gap-0.5">{x.shots.map((f: string, i: number) => <span key={i} className="h-2 w-2 rounded-full" style={{ background: FLAVOURS[f as keyof typeof FLAVOURS].color }} />)}</span>
+                          <b className="truncate font-semibold">{x.name}</b>
+                          {!x.onSale && <span className="shrink-0 text-[10px] text-[color:var(--adm-muted)]">coming soon</span>}
+                        </span>
+                        <span className="shrink-0 tabular-nums"><b>{x.packs}</b> <span className="text-[color:var(--adm-muted)]">· {x.last30} in 30d</span></span>
+                      </div>
+                      <div className="adm-bar-track mt-1"><span className="adm-bar-fill" style={{ width: `${(x.packs / max) * 100}%` }} /></div>
+                    </li>
+                  ));
+                })()}
+              </ul>
+              <p className="adm-label mt-4">Shots by flavour</p>
+              <div className="mt-1.5 flex flex-wrap gap-3 text-[12px]">
+                {data.boxes.shots.map((f: A) => (
+                  <span key={f.flavour} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: f.color }} />{f.name} <b className="tabular-nums">{f.shots.toLocaleString('en-IN')}</b></span>
+                ))}
+              </div>
+            </>
+          ) : <div className="adm-skeleton h-[220px] w-full" />}
+        </Card>
+
+        {/* Next boxes to prepare */}
+        <Card tone="quiet" className="adm-span-12">
+          <CardHead icon={Truck} title="Next boxes to prepare" hint="The next box of every live subscription, from each customer's chosen mix" />
+          {data?.boxes ? (
+            data.boxes.upcoming.boxes ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <p className="adm-label">Six-packs needed ({data.boxes.upcoming.boxes} box{data.boxes.upcoming.boxes === 1 ? '' : 'es'})</p>
+                  <ul className="mt-1.5 space-y-1 text-[12px]">
+                    {data.boxes.upcoming.packs.filter((x: A) => x.packs > 0).map((x: A) => (
+                      <li key={x.key} className="flex justify-between"><span>{x.name}</span><b className="tabular-nums">{x.packs}</b></li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="adm-label">Mixes</p>
+                  <ul className="mt-1.5 space-y-1 text-[12px]">
+                    {data.boxes.upcoming.mixes.map((m: A) => (
+                      <li key={m.label} className="flex justify-between gap-3"><span>{m.label}</span><b className="tabular-nums">{m.boxes}</b></li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ) : <p className="adm-empty">No live subscriptions right now.</p>
+          ) : <div className="adm-skeleton h-[120px] w-full" />}
         </Card>
 
         {/* Subscriptions */}

@@ -125,7 +125,7 @@ export default function SubscribeClient() {
       if (!data.success) throw new Error(data.error || 'Could not start the subscription');
       if (data.isSimulator) throw new Error('Payments are not configured on this environment.');
 
-      if (!(await loadRazorpay())) throw new Error('Could not load Razorpay. Please check your connection and try again.');
+      if (!(await loadRazorpay())) throw new Error('Couldn’t open the secure payment window. Please check your connection and try again.');
 
       const rzp = new window.Razorpay({
         key: data.keyId,
@@ -355,7 +355,7 @@ export default function SubscribeClient() {
                   {submitting ? 'Opening secure payment…' : `Subscribe — ${plan ? inr(plan.cycle_total_paise) : ''}`}
                 </button>
                 <p className="text-center text-xs text-neutral-500">
-                  Secure payment by Razorpay. By subscribing you confirm you are 18 or older and agree to our{' '}
+                  Secure payment. By subscribing you confirm you are 18 or older and agree to our{' '}
                   <Link href="/terms" className="underline">Terms of Service</Link>,{' '}
                   <Link href="/refund-policy" className="underline">Refund &amp; Cancellation Policy</Link> and{' '}
                   <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.

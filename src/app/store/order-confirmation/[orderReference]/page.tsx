@@ -131,7 +131,7 @@ export default async function OrderConfirmationPage({
               <h4 className="font-bold text-retu-charcoal uppercase tracking-wider text-[11px]">
                 Payment & Invoice Details
               </h4>
-              <p>Gateway: Razorpay Standard Checkout</p>
+              <p>Paid through our secure checkout</p>
               <p>Razorpay Order ID: <code className="font-mono">{order.razorpay_order_id || 'N/A'}</code></p>
               <p>Payment ID: <code className="font-mono">{order.razorpay_payment_id || 'Verified'}</code></p>
               {invoice && (

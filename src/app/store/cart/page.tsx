@@ -176,7 +176,7 @@ export default function CartPage() {
               <div className="pt-4 border-t border-retu-border space-y-2 text-[11px] text-gray-500">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Razorpay 256-bit Secure Checkout (UPI, Cards, NetBanking)</span>
+                  <span>256-bit secure checkout (UPI, cards, net banking)</span>
                 </div>
                 <p>
                   Orders dispatched in insulated thermo-boxes with active cold gel packs.

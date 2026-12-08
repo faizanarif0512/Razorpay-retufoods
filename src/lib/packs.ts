@@ -25,11 +25,11 @@ export interface PackDef {
 
 export const PACKS: PackDef[] = [
   { key: 'lychee-mango', name: 'Lychee & Mango', group: 'mixed', shots: ['lychee', 'lychee', 'lychee', 'mango', 'mango', 'mango'], contents: '3 × Lychee + 3 × Mango', variantId: 'var_duo_6p', badge: 'Launch pack' },
-  { key: 'lychee-jeera', name: 'Lychee & Spicy Jeera', group: 'mixed', shots: ['lychee', 'lychee', 'lychee', 'jeera', 'jeera', 'jeera'], contents: '3 × Lychee + 3 × Spicy Jeera', variantId: null },
-  { key: 'mango-jeera', name: 'Mango & Spicy Jeera', group: 'mixed', shots: ['mango', 'mango', 'mango', 'jeera', 'jeera', 'jeera'], contents: '3 × Mango + 3 × Spicy Jeera', variantId: null },
+  { key: 'lychee-jeera', name: 'Lychee & Spicy Jeera', group: 'mixed', shots: ['lychee', 'lychee', 'lychee', 'jeera', 'jeera', 'jeera'], contents: '3 × Lychee + 3 × Spicy Jeera', variantId: 'var_duo_lj_6p' },
+  { key: 'mango-jeera', name: 'Mango & Spicy Jeera', group: 'mixed', shots: ['mango', 'mango', 'mango', 'jeera', 'jeera', 'jeera'], contents: '3 × Mango + 3 × Spicy Jeera', variantId: 'var_duo_mj_6p' },
   { key: 'lychee', name: 'Lychee', group: 'single', shots: Array(6).fill('lychee'), contents: '6 × Lychee', variantId: 'var_lychee_6p' },
   { key: 'mango', name: 'Mango', group: 'single', shots: Array(6).fill('mango'), contents: '6 × Mango', variantId: 'var_mango_6p' },
-  { key: 'jeera', name: 'Spicy Jeera', group: 'single', shots: Array(6).fill('jeera'), contents: '6 × Spicy Jeera', variantId: null },
+  { key: 'jeera', name: 'Spicy Jeera', group: 'single', shots: Array(6).fill('jeera'), contents: '6 × Spicy Jeera', variantId: 'var_jeera_6p' },
 ];
 
 export const packByVariant = (variantId: string | null | undefined) => PACKS.find((p) => p.variantId && p.variantId === variantId);

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, Store, AlertTriangle } from 'lucide-react';
+import { Loader2, Store, AlertTriangle, Package } from 'lucide-react';
+import { PACKS, FLAVOURS } from '@/lib/packs';
 import { adminFetch, peekAdmin } from '@/lib/adminCache';
 
 // Admin → Settings: site-wide switches
@@ -10,12 +11,17 @@ export default function AdminSettingsPanel() {
     const c = peekAdmin('/api/admin/settings');
     return c?.success ? !!c.comingSoon : null;
   });
+  const [packs, setPacks] = useState<any[] | null>(() => peekAdmin('/api/admin/settings')?.packs || null);
+  const [packBusy, setPackBusy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     adminFetch('/api/admin/settings')
-      .then((d) => setComingSoon(d.success ? !!d.comingSoon : false))
+      .then((d) => {
+        setComingSoon(d.success ? !!d.comingSoon : false);
+        if (d.success) setPacks(d.packs || []);
+      })
       .catch(() => setComingSoon(false));
   }, []);
 
@@ -43,6 +49,31 @@ export default function AdminSettingsPanel() {
       setMessage(err.message || 'Could not save the setting');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function togglePack(p: any) {
+    const next = !p.active;
+    if (!window.confirm(next ? `Turn ON "${p.name}"?
+
+Customers can order it and pick it for their subscription boxes${p.stock > 0 ? '' : ' once stock is added (it has none yet)'}.` : `Turn OFF "${p.name}"?
+
+It shows as "Coming soon" and can't be ordered or picked for new boxes. Boxes already set to it fall back to the Lychee & Mango pack.`)) return;
+    setPackBusy(p.variantId);
+    setMessage(null);
+    try {
+      const d = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ packVariantId: p.variantId, active: next }),
+      }).then((r) => r.json());
+      if (!d.success) throw new Error(d.error);
+      setPacks(d.packs);
+      setMessage(`${p.name} is now ${next ? 'ON' : 'OFF'}.`);
+    } catch (err: any) {
+      setMessage(err.message || 'Could not save the setting');
+    } finally {
+      setPackBusy(null);
     }
   }
 
@@ -96,6 +127,61 @@ export default function AdminSettingsPanel() {
           </p>
         )}
         {message && <p className="mt-3 text-xs text-gray-600">{message}</p>}
+      </div>
+
+      <div className="bg-white rounded-2xl border border-retu-border p-6 shadow-sm">
+        <div className="flex items-start gap-3">
+          <Package className="w-5 h-5 mt-0.5 text-retu-charcoal" />
+          <div>
+            <h3 className="text-sm font-bold text-retu-charcoal">Packs on sale</h3>
+            <p className="mt-1 text-xs text-gray-600 leading-relaxed max-w-md">
+              Switch a six-pack on to sell it on the product page and let subscribers pick it for any week of their box. A pack that’s
+              on but has no stock still shows “Coming soon”. Add stock in Products or Batches.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 divide-y divide-retu-border">
+          {!packs && <p className="py-3 text-xs text-gray-400 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading packs…</p>}
+          {packs?.map((p) => {
+            const def = PACKS.find((x) => x.key === p.key);
+            const live = p.active && p.stock > 0;
+            return (
+              <div key={p.key} className="flex items-center justify-between gap-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-retu-charcoal flex items-center gap-2">
+                    {p.name}
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${live ? 'bg-emerald-50 text-emerald-700' : p.active ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-500'}`}>
+                      {live ? 'On sale' : p.active ? 'On, no stock' : 'Coming soon'}
+                    </span>
+                  </p>
+                  <p className="mt-1 flex items-center gap-2 text-[11px] text-gray-500">
+                    <span className="flex gap-0.5">{def?.shots.map((f, i) => <span key={i} className="h-2 w-2 rounded-full" style={{ background: FLAVOURS[f].color }} />)}</span>
+                    {p.contents} · Stock {p.stock}
+                  </p>
+                </div>
+                {!p.exists ? (
+                  <span className="text-[11px] text-gray-400">Not set up</span>
+                ) : (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={p.active}
+                    aria-label={`${p.name} on sale`}
+                    onClick={() => togglePack(p)}
+                    disabled={!!packBusy}
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${p.active ? 'bg-brand-pink' : 'bg-gray-300'}`}
+                  >
+                    {packBusy === p.variantId ? (
+                      <Loader2 className="absolute inset-0 m-auto h-4 w-4 animate-spin text-white" />
+                    ) : (
+                      <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${p.active ? 'translate-x-6' : 'translate-x-1'}`} />
+                    )}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

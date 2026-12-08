@@ -48,8 +48,8 @@ function Dots({ variantId }: { variantId: string }) {
 
 const card = 'rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6';
 const pill = (on: boolean) =>
-  `rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${on ? 'bg-[#FDF1F3]' : 'bg-white border-neutral-300 hover:border-neutral-500'}`;
-const outline = 'rounded-full border border-neutral-800 px-4 py-2 text-xs font-semibold hover:bg-neutral-50 disabled:opacity-50';
+  `rounded-lg border px-3.5 py-2 text-xs font-semibold transition active:scale-[0.97] ${on ? 'bg-[#FDF1F3]' : 'bg-white border-neutral-300 hover:border-neutral-500'}`;
+const outline = 'rounded-full border border-neutral-800 px-4 py-2 text-xs font-semibold hover:bg-neutral-50 active:scale-[0.97] transition-transform disabled:opacity-50';
 
 export default function CustomerSubscriptionsPage() {
   const router = useRouter();
@@ -116,9 +116,82 @@ export default function CustomerSubscriptionsPage() {
       if (!data?.success) throw new Error(data?.error || 'Something went wrong');
       setMessage({ ok: true, text: typeof okText === 'string' ? okText : 'Saved.' });
       setEditingAddress(false);
-      await load();
+      // Show the change at once; the full refresh runs quietly behind it
+      if (data.subscription) setSubs((list) => list.map((x) => (x.id === data.subscription.id ? { ...x, ...data.subscription } : x)));
+      load();
     } catch (err: any) {
       setMessage({ ok: false, text: err.message });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Preload the secure payment window so it opens without a wait
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !(window as any).Razorpay) {
+      const tag = document.createElement('script');
+      tag.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      tag.async = true;
+      document.body.appendChild(tag);
+    }
+  }, []);
+
+  // Change plan or payment method: authorise a new mandate that takes over from the next box
+  async function replace(kind: 'plan' | 'payment', planId?: string) {
+    if (!sub) return;
+    setBusy(kind === 'plan' ? `plan:${planId}` : 'payment');
+    setMessage(null);
+    try {
+      const res = await fetch('/api/customer/subscriptions/replace', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscriptionId: sub.id, planId }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!d?.success) throw new Error(d?.error || 'We couldn’t start this change. Please try again.');
+      for (let i = 0; i < 40 && !(window as any).Razorpay; i++) await new Promise((r) => setTimeout(r, 100));
+      if (!(window as any).Razorpay) throw new Error('Couldn’t open the secure payment window. Please check your connection and try again.');
+      await new Promise<void>((resolve, reject) => {
+        const rzp = new (window as any).Razorpay({
+          key: d.keyId,
+          subscription_id: d.razorpaySubscriptionId,
+          name: 'Retü Foods',
+          description: kind === 'plan' ? `Switch to ${d.planName}` : 'Update payment method',
+          image: '/img/retu_logo-da9f748d.png',
+          prefill: { name: d.customer.name, email: d.customer.email, contact: d.customer.phone },
+          readonly: { email: !!d.customer.email, contact: !!d.customer.phone },
+          theme: { color: ACCENT },
+          handler: async (r: any) => {
+            try {
+              const c = await fetch('/api/customer/subscriptions/replace', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  confirm: true,
+                  newSubscriptionId: d.newSubscriptionId,
+                  razorpayPaymentId: r.razorpay_payment_id,
+                  razorpaySubscriptionId: r.razorpay_subscription_id,
+                  razorpaySignature: r.razorpay_signature,
+                }),
+              }).then((x) => x.json());
+              if (!c.success) throw new Error(c.error);
+              resolve();
+            } catch (e: any) {
+              reject(new Error(e.message || 'We couldn’t confirm the change. Nothing has been charged.'));
+            }
+          },
+          modal: { ondismiss: () => reject(new Error('No changes made.')) },
+        });
+        rzp.on('payment.failed', () => reject(new Error('The authorisation didn’t go through. Nothing has changed.')));
+        rzp.open();
+      });
+      setMessage({
+        ok: true,
+        text: kind === 'plan' ? `Done. Your plan changes from your next box on ${day(d.startsOn)}.` : `Done. Your new payment method is used from your next box on ${day(d.startsOn)}.`,
+      });
+      await load();
+    } catch (e: any) {
+      setMessage({ ok: e.message === 'No changes made.', text: e.message });
     } finally {
       setBusy(null);
     }
@@ -134,7 +207,7 @@ export default function CustomerSubscriptionsPage() {
 
   const st = sub ? STATUS[sub.status] || { label: sub.status, cls: 'bg-neutral-100' } : null;
   const interval = effectivePlan?.interval_weeks || sub?.plan?.interval_weeks || 2;
-  const comingUp = sub?.next_charge_at && sub.status === 'active' && !sub.cancel_at_cycle_end
+  const comingUp = sub?.next_charge_at && ['active', 'authenticated'].includes(sub.status) && !sub.cancel_at_cycle_end
     ? [0, 1, 2].map((k) => ({
         at: new Date(new Date(sub.next_charge_at).getTime() + k * interval * 7 * 86400000),
         mix: k === 0 ? nextMix : usualMix,
@@ -201,13 +274,14 @@ export default function CustomerSubscriptionsPage() {
                             type="button"
                             disabled={!!busy || on}
                             onClick={() =>
-                              window.confirm(`Switch to every ${p.interval_weeks} weeks (${p.packs_per_cycle} six-packs, ${inr(p.cycle_total_paise)} per box) from your next box?`) &&
-                              act('plan', { planId: p.id }, `Done. Your boxes will come every ${p.interval_weeks} weeks from the next one.`)
+                              window.confirm(
+                                `Switch to every ${p.interval_weeks} weeks (${p.packs_per_cycle} six-packs, ${inr(p.cycle_total_paise)} per box) from your next box on ${day(sub.next_charge_at)}?\n\nYou’ll confirm it once in the secure payment window. Nothing is charged today.`
+                              ) && replace('plan', p.id)
                             }
                             className={pill(on)}
                             style={on ? { borderColor: ACCENT, boxShadow: `0 0 0 1px ${ACCENT}` } : undefined}
                           >
-                            {busy === 'plan' && !on ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : `Every ${p.interval_weeks} weeks`}
+                            {busy === `plan:${p.id}` ? <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin" /> : `Every ${p.interval_weeks} weeks`}
                           </button>
                         );
                       })}
@@ -218,7 +292,7 @@ export default function CustomerSubscriptionsPage() {
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     {sub.status === 'halted'
                       ? 'All payment retries failed, so deliveries are on hold. Please check your UPI AutoPay mandate or card.'
-                      : 'Your last payment didn’t go through. Razorpay is retrying automatically.'}
+                      : 'Your last payment didn’t go through. We’re retrying it automatically.'}
                     {sub.last_failure_reason ? ` (${sub.last_failure_reason})` : ''}
                   </p>
                 )}
@@ -425,15 +499,20 @@ export default function CustomerSubscriptionsPage() {
               <section id="payment" className={card}>
                 <h2 className="text-lg font-bold">Payment</h2>
                 <p className="mt-1 text-sm text-neutral-700">
-                  Recurring payment through Razorpay, using the UPI AutoPay mandate or card you set up when you subscribed. Razorpay reminds you at least 24 hours before every charge.{' '}
-                  <a
-                    href={`mailto:restoreme@retufoods.com?subject=${encodeURIComponent('Change payment method for my subscription')}&body=${encodeURIComponent(`Subscription: ${sub.id}`)}`}
-                    className="underline"
-                    style={{ color: ACCENT }}
-                  >
-                    Change payment method
-                  </a>
+                  Recurring payment by the UPI AutoPay mandate or card you set up when you subscribed. You get a reminder at least 24 hours before every charge.
                 </p>
+                {['active', 'authenticated'].includes(sub.status) && !sub.cancel_at_cycle_end && (
+                  <button
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() =>
+                      window.confirm(`Use a different UPI ID or card from your next box on ${day(sub.next_charge_at)}?\n\nYou’ll set it up in the secure payment window. Nothing is charged today.`) && replace('payment')
+                    }
+                    className={`mt-3 ${outline} inline-flex items-center gap-2`}
+                  >
+                    {busy === 'payment' && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Change payment method
+                  </button>
+                )}
               </section>
 
               {/* Past boxes */}

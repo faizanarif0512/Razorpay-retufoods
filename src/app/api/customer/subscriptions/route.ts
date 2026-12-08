@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
         const why = e?.error?.description || e?.message || '';
         console.error('[PLAN CHANGE ERROR]', why);
         return NextResponse.json(
-          { success: false, error: `Razorpay couldn’t change the plan on this payment method${why ? ` (${why})` : ''}. You can cancel and start the new plan instead.` },
+          { success: false, error: 'This plan change needs a quick re-authorisation. Please use the Change plan buttons again.' },
           { status: 400 }
         );
       }
@@ -219,7 +219,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Unknown action' }, { status: 400 });
   } catch (err: any) {
     console.error('[CUSTOMER SUBSCRIPTION ACTION ERROR]', err);
-    const message = err?.error?.description || err?.message || 'Could not update the subscription';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    // Custom wording only: provider messages never reach the customer
+    return NextResponse.json({ success: false, error: 'We couldn’t update your subscription right now. Please try again in a few minutes.' }, { status: 500 });
   }
 }

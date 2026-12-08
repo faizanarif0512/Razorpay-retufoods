@@ -44,6 +44,7 @@ export interface Subscription {
   box_mix?: string[] | null;
   next_box_mix?: string[] | null;
   pending_plan_id?: string | null;
+  replaces_subscription_id?: string | null;
   paid_count: number;
   current_start: string | null;
   current_end: string | null;
@@ -301,8 +302,8 @@ export async function createSubscriptionCycleOrder(
   let variants = check(
     await sb.from('product_variants').select('*, product:products(id, name, image_url)').in('id', [...new Set([...mix, plan.variant_id])])
   ) as any[];
-  // The customer is already charged: if a chosen pack no longer exists, send the plan's default pack instead
-  const known = new Set(variants.map((v) => v.id));
+  // The customer is already charged: if a chosen pack was removed or switched off, send the plan's default pack instead
+  const known = new Set(variants.filter((v) => v.is_active || v.id === plan.variant_id).map((v) => v.id));
   mix = mix.map((v) => (known.has(v) ? v : plan.variant_id));
   const counts = new Map<string, number>();
   for (const v of mix) counts.set(v, (counts.get(v) || 0) + 1);
@@ -473,4 +474,49 @@ export async function setBoxMix(subId: string, mix: string[], scope: 'next' | 'a
 export async function setPendingPlan(subId: string, planId: string | null): Promise<Subscription> {
   check(await getSupabase().from('subscriptions').update({ pending_plan_id: planId, updated_at: new Date().toISOString() }).eq('id', subId));
   return (await getSubscriptionById(subId))!;
+}
+
+// ---- New mandate: change plan or payment method from the next box ----
+// The payment provider can't switch a card mandate to another plan, so a new subscription is
+// authorised now and starts on the old one's next charge date; the old one then stops.
+
+export async function createReplacementSubscription(old: Subscription, plan: SubscriptionPlan): Promise<{ subscription: Subscription; isSimulator: boolean }> {
+  if (!old.next_charge_at) throw new Error('Your next box date isn’t known yet. Please try again after your first box.');
+  const startAt = Math.floor(new Date(old.next_charge_at).getTime() / 1000);
+  if (startAt * 1000 - Date.now() < 48 * 60 * 60 * 1000) {
+    throw new Error('Your next box is less than 48 hours away. You can make this change once it has been charged.');
+  }
+  const razorpayPlanId = await ensureRazorpayPlan(plan);
+  const id = newId('sub');
+  const now = new Date().toISOString();
+  const usual = normaliseMix(old.box_mix, plan.packs_per_cycle, plan.variant_id);
+  check(await getSupabase().from('subscriptions').insert({
+    id,
+    customer_id: old.customer_id,
+    plan_id: plan.id,
+    status: 'created',
+    customer_name: old.customer_name,
+    customer_email: old.customer_email,
+    customer_phone: old.customer_phone,
+    shipping_address_line1: old.shipping_address_line1,
+    shipping_address_line2: old.shipping_address_line2,
+    shipping_city: old.shipping_city,
+    shipping_state: old.shipping_state,
+    shipping_postal_code: old.shipping_postal_code,
+    shipping_country: old.shipping_country,
+    shipping_phone: old.shipping_phone || null,
+    box_mix: usual,
+    next_box_mix: old.next_box_mix && plan.id === old.plan_id ? old.next_box_mix : null,
+    replaces_subscription_id: old.id,
+    created_at: now,
+    updated_at: now,
+  }));
+  const rz = await createRazorpaySubscription({
+    planId: razorpayPlanId,
+    totalCount: plan.total_cycles,
+    startAt,
+    notes: { internal_subscription_id: id, customer_id: old.customer_id || '', plan: plan.name, replaces: old.id },
+  });
+  check(await getSupabase().from('subscriptions').update({ razorpay_subscription_id: rz.id }).eq('id', id));
+  return { subscription: (await getSubscriptionById(id))!, isSimulator: rz.isSimulator };
 }

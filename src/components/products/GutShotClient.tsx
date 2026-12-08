@@ -73,6 +73,9 @@ export default function GutShotClient({
 
   // Who is buying: the introductory six-pack is for first-time customers only, once
   useEffect(() => {
+    // Warm up the next pages so Buy now / Subscribe open instantly
+    router.prefetch('/store/checkout');
+    router.prefetch('/store/subscribe');
     fetch('/api/subscriptions/plans')
       .then((r) => r.json())
       .then((d) => d.success && setElig(d.eligibility))
@@ -150,7 +153,7 @@ export default function GutShotClient({
   }
 
   const card = (selected: boolean, disabled: boolean) =>
-    `relative w-full text-left rounded-xl border p-3.5 transition-colors ${
+    `relative w-full text-left rounded-xl border p-3.5 transition active:scale-[0.99] ${
       disabled ? 'cursor-not-allowed bg-neutral-50 border-neutral-200 opacity-70' : selected ? 'bg-[#FDF1F3]' : 'bg-white border-neutral-200 hover:border-neutral-400'
     }`;
   const selStyle = (selected: boolean) => (selected ? { borderColor: ACCENT, boxShadow: `0 0 0 1px ${ACCENT}` } : undefined);
@@ -318,7 +321,7 @@ export default function GutShotClient({
                 type="button"
                 onClick={proceed}
                 disabled={busy || !sp}
-                className="mt-4 w-full rounded-full py-3.5 text-sm font-semibold text-white disabled:opacity-60 flex items-center justify-center gap-2"
+                className="mt-4 w-full rounded-full py-3.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2"
                 style={{ background: ACCENT }}
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}

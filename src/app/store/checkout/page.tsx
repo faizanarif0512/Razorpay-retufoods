@@ -615,12 +615,12 @@ export default function CheckoutPage() {
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Reserving Stock & Connecting Razorpay...</span>
+                    <span>Reserving your packs…</span>
                   </>
                 ) : (
                   <>
                     <Lock className="w-4 h-4" />
-                    <span>Pay ₹{(totalPaise / 100).toFixed(2)} Securely via Razorpay</span>
+                    <span>Pay ₹{(totalPaise / 100).toFixed(2)} Securely</span>
                   </>
                 )}
               </button>

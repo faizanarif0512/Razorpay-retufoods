@@ -190,6 +190,8 @@ export async function createRazorpaySubscription(params: {
   planId: string;
   totalCount: number;
   notes: Record<string, string>;
+  /** Unix seconds: first charge date (used when a new mandate replaces an old one) */
+  startAt?: number;
 }): Promise<{ id: string; isSimulator: boolean }> {
   const client = getRazorpayClient();
   if (!client) return { id: `sub_sim_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`, isSimulator: true };
@@ -199,6 +201,7 @@ export async function createRazorpaySubscription(params: {
     quantity: 1,
     customer_notify: 1,
     notes: params.notes,
+    ...(params.startAt ? { start_at: params.startAt } : {}),
   });
   return { id: sub.id, isSimulator: false };
 }

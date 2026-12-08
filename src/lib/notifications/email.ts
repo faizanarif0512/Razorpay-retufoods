@@ -284,7 +284,7 @@ export async function sendOrderRefundedEmails(order: Order, refund: {
             ${bannerTitle}
           </p>
           <p style="margin: 0; color: #7F1D1D; font-size: 13px;">
-            The refund has been submitted via Razorpay back to your original payment method. Depending on your bank, UPI handle, or card issuer, funds typically reflect within 5 to 7 business days.
+            The refund has been sent back to your original payment method. Depending on your bank, UPI handle, or card issuer, funds typically reflect within 5 to 7 business days.
           </p>
         </div>
 
@@ -349,7 +349,7 @@ Order Reference: ${order.order_reference}
 Razorpay Refund ID: ${refund.razorpay_refund_id || 'Processed via Razorpay'}
 Reason: ${reasonText}
 
-The refund has been submitted via Razorpay back to your original payment method and will reflect in 5 to 7 business days depending on your bank.
+The refund has been sent back to your original payment method and will reflect in 5 to 7 business days depending on your bank.
 
 You can view your account and order history at:
 ${ordersUrl}
@@ -673,7 +673,7 @@ export async function sendCustomerCancellationRequestedEmail(order: Order, reaso
         </div>
 
         <p style="font-size: 13px; color: #555555; line-height: 1.6;">
-          You will receive an immediate confirmation email once our team reviews your request. If approved, your refund will be processed directly to your original payment method via Razorpay.
+          You will receive an immediate confirmation email once our team reviews your request. If approved, your refund will be processed directly to your original payment method.
         </p>
 
         <div style="text-align: center; margin: 32px 0;">
@@ -968,8 +968,8 @@ export async function sendSubscriptionPaymentFailedEmails(info: SubscriptionEmai
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
   const manageUrl = `${storeUrl}/store/account/subscriptions`;
   const next = info.halted
-    ? 'Razorpay has stopped retrying, so your deliveries are on hold until the payment goes through.'
-    : 'Razorpay will automatically retry the payment over the next few days. Your next box ships once it succeeds.';
+    ? 'We’ve stopped retrying, so your deliveries are on hold until the payment goes through.'
+    : 'We’ll automatically retry the payment over the next few days. Your next box ships once it succeeds.';
   const html = subscriptionEmailShell(
     'We couldn’t take your subscription payment',
     `<p>Dear <strong>${info.customer_name}</strong>,</p>

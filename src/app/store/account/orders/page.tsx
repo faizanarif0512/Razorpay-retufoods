@@ -578,7 +578,7 @@ export default function OrderHistoryPage() {
                     Because mi-biotics™ is an active live probiotic shipped in cold-chain containers, cancellation requests are verified against warehouse dispatch status before issuing a refund.
                   </p>
                   <p className="font-semibold text-amber-900 pt-1">
-                    Refund Amount: ₹{(selectedCancelOrder.total_paise / 100).toFixed(2)} (via Razorpay to original payment method upon approval)
+                    Refund Amount: ₹{(selectedCancelOrder.total_paise / 100).toFixed(2)} (back to your original payment method once approved)
                   </p>
                 </div>
 
