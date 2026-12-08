@@ -463,6 +463,11 @@ export default function CustomerSubscriptionsPage() {
                 <p className="mt-1 text-xs text-neutral-600">
                   Any change made at least 48 hours before dispatch applies to the next box. No fees. You get a notice at least 24 hours before every payment.
                 </p>
+                {sub.status === 'authenticated' && (
+                  <p className="mt-2 rounded-lg bg-neutral-100 p-2.5 text-xs text-neutral-700">
+                    Your plan starts with your first box on {day(sub.next_charge_at)}. Skip and pause become available once that box has been charged. Until then you can change the mix, address or plan, or cancel.
+                  </p>
+                )}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {sub.status === 'active' && !sub.cancel_at_cycle_end && sub.next_charge_at && (
                     <button
