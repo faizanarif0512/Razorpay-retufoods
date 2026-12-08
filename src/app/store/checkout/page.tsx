@@ -36,6 +36,11 @@ export default function CheckoutPage() {
 
   // Form State
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+  // PIN code already checked on the product page
+  useEffect(() => {
+    const pin = new URLSearchParams(window.location.search).get('pin');
+    if (pin && /^\d{6}$/.test(pin)) setFormData((prev) => (prev.shipping_postal_code ? prev : { ...prev, shipping_postal_code: pin }));
+  }, []);
   const [formData, setFormData] = useState({
     customer_name: '',
     customer_email: '',
@@ -483,8 +488,8 @@ export default function CheckoutPage() {
                       shipping_postal_code: a.postal_code,
                       // A saved address with someone else's number fills the receiver's phone
                       shipping_phone:
-                        a.phone && a.phone.replace(/D/g, '').slice(-10) !== (prev.customer_phone || '').replace(/D/g, '').slice(-10)
-                          ? a.phone.replace(/D/g, '').slice(-10)
+                        a.phone && a.phone.replace(/\D/g, '').slice(-10) !== (prev.customer_phone || '').replace(/\D/g, '').slice(-10)
+                          ? a.phone.replace(/\D/g, '').slice(-10)
                           : '',
                     }))
                   }
@@ -526,7 +531,7 @@ export default function CheckoutPage() {
                       pattern="[6-9][0-9]{9}"
                       placeholder="If someone else will receive the order"
                       value={formData.shipping_phone}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, shipping_phone: e.target.value.replace(/D/g, '').slice(0, 10) }))}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, shipping_phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
                       className="w-full px-3.5 py-2.5 bg-gray-50 border border-retu-border rounded-lg text-xs text-retu-charcoal focus:bg-white focus:outline-none focus:border-retu-charcoal transition-colors"
                     />
                     <p className="mt-1 text-[11px] text-gray-500">The courier will call this number for delivery. Leave blank to use your own.</p>

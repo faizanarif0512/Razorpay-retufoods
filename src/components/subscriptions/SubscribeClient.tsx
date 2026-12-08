@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, Snowflake, Truck, CalendarClock, CreditCard, Ale
 import PincodeNotice from '@/components/store/PincodeNotice';
 import SavedAddressPicker from '@/components/store/SavedAddressPicker';
 import { INDIAN_STATES, usePincodeLookup } from '@/lib/pincodeClient';
+import { packByVariant, PACKS } from '@/lib/packs';
 
 declare global {
   interface Window {
@@ -51,6 +52,10 @@ export default function SubscribeClient() {
     hasSubscription: false,
   });
   const [selected, setSelected] = useState<string>('plan_2wk');
+  // Pack chosen on the product page (fills every week of the box; editable later in the account)
+  const [packVariant, setPackVariant] = useState<string>(PACKS[0].variantId as string);
+  const [returnQuery, setReturnQuery] = useState('');
+  const pack = packByVariant(packVariant) || PACKS[0];
   // One email ↔ one mobile number: an account's saved number can't be changed here
   const [phoneLocked, setPhoneLocked] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', receiver_phone: '', address_line1: '', address_line2: '', city: 'Bengaluru', state: 'Karnataka', postal_code: '' });
@@ -59,6 +64,13 @@ export default function SubscribeClient() {
   const [done, setDone] = useState<{ orderReference: string } | null>(null);
 
   useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const wantPlan = q.get('plan');
+    const wantPack = q.get('pack');
+    const wantPin = q.get('pin');
+    if (wantPack && packByVariant(wantPack)) setPackVariant(wantPack);
+    if (wantPin && /^\d{6}$/.test(wantPin)) setForm((f) => ({ ...f, postal_code: f.postal_code || wantPin }));
+    setReturnQuery(window.location.search);
     fetch('/api/subscriptions/plans')
       .then((r) => r.json())
       .then((data) => {
@@ -66,7 +78,8 @@ export default function SubscribeClient() {
         setPlans(data.plans);
         setTrial(data.trial);
         setEligibility(data.eligibility);
-        if (data.plans[0]) setSelected(data.plans[0].id);
+        if (wantPlan && data.plans.some((p: Plan) => p.id === wantPlan)) setSelected(wantPlan);
+        else if (data.plans[0]) setSelected(data.plans[0].id);
         if (data.customer) {
           const d = String(data.customer.phone || '').replace(/\D/g, '').slice(-10);
           setPhoneLocked(/^[6-9]\d{9}$/.test(d) && d !== '9999999999');
@@ -106,7 +119,7 @@ export default function SubscribeClient() {
       const res = await fetch('/api/subscriptions/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan_id: plan.id, ...form }),
+        body: JSON.stringify({ plan_id: plan.id, pack_variant_id: packVariant, ...form }),
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'Could not start the subscription');
@@ -206,7 +219,7 @@ export default function SubscribeClient() {
           <p className="text-sm">
             <strong>New to mi-biotics™?</strong> Try a single Lychee + Mango six-pack for {inr(trial.price_paise)} first — available once per customer.
           </p>
-          <Link href="/store/products/mibiotics-discovery-duo" className="shrink-0 rounded-md bg-black px-5 py-2.5 font-button text-sm font-medium text-white">
+          <Link href="/store" className="shrink-0 rounded-md bg-black px-5 py-2.5 font-button text-sm font-medium text-white">
             Try one six-pack
           </Link>
         </div>
@@ -223,6 +236,10 @@ export default function SubscribeClient() {
         <form onSubmit={subscribe} className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <h2 className="text-xl font-bold">1. Choose your plan</h2>
+            <p className="mt-2 text-sm text-neutral-600">
+              Pack: <strong>{pack.name}</strong> ({pack.contents}) in every week of the box.{' '}
+              <Link href="/store" className="underline">Change pack</Link>. You can choose a different pack for each week later in your account.
+            </p>
             <div className="mt-4 grid gap-4">
               {plans.map((p) => (
                 <label
@@ -240,7 +257,7 @@ export default function SubscribeClient() {
                       </p>
                     </div>
                     <p className="mt-1 text-sm text-neutral-700">
-                      {p.packs_per_cycle} × Lychee + Mango six-packs ({p.packs_per_cycle * 6} bottles) delivered together · {inr(p.per_pack_paise)} per pack
+                      {p.packs_per_cycle} × {pack.name} six-packs ({p.packs_per_cycle * 6} shots) delivered together · {inr(p.per_pack_paise)} per pack
                     </p>
                     <p className="mt-1 text-sm font-semibold text-emerald-700">{p.shipping_paise === 0 ? 'Free chilled shipping' : `+ ${inr(p.shipping_paise)} chilled shipping`}</p>
                     {!p.in_stock && <p className="mt-1 text-sm text-red-600">Temporarily out of stock</p>}
@@ -264,10 +281,10 @@ export default function SubscribeClient() {
                 <p className="font-semibold">Sign in to subscribe</p>
                 <p className="mt-2 text-sm text-neutral-600">Your subscription is tied to your account so you can manage it any time.</p>
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  <Link href="/store/account/login?redirect=/store/subscribe" className="rounded-md bg-brand-pink px-6 py-3 font-button text-sm font-medium text-white">
+                  <Link href={`/store/account/login?redirect=${encodeURIComponent('/store/subscribe' + returnQuery)}`} className="rounded-md bg-brand-pink px-6 py-3 font-button text-sm font-medium text-white">
                     Sign in
                   </Link>
-                  <Link href="/store/account/register?redirect=/store/subscribe" className="rounded-md border border-black px-6 py-3 font-button text-sm font-medium">
+                  <Link href={`/store/account/register?redirect=${encodeURIComponent('/store/subscribe' + returnQuery)}`} className="rounded-md border border-black px-6 py-3 font-button text-sm font-medium">
                     Create account
                   </Link>
                 </div>
@@ -278,7 +295,7 @@ export default function SubscribeClient() {
                   signedIn={eligibility.signedIn}
                   onPick={(a) =>
                     setForm((f) => {
-                      const digits = (v: string) => (v || '').replace(/D/g, '').slice(-10);
+                      const digits = (v: string) => (v || '').replace(/\D/g, '').slice(-10);
                       // The account's own number stays; a different number on the address becomes the receiver's phone
                       const phone = phoneLocked ? f.phone : f.phone || a.phone;
                       return {
@@ -297,7 +314,7 @@ export default function SubscribeClient() {
                 />
                 <Field label="Full name" value={form.name} onChange={set('name')} required />
                 <Field label={phoneLocked ? 'Mobile number (linked to your account)' : 'Mobile number'} type="tel" value={form.phone} onChange={set('phone')} readOnly={phoneLocked} required />
-                <Field label="Receiver’s phone (optional, if someone else will receive it)" type="tel" value={form.receiver_phone} onChange={(e: any) => setForm((f) => ({ ...f, receiver_phone: String(e.target.value).replace(/D/g, '').slice(0, 10) }))} inputMode="numeric" maxLength={10} />
+                <Field label="Receiver’s phone (optional, if someone else will receive it)" type="tel" value={form.receiver_phone} onChange={(e: any) => setForm((f) => ({ ...f, receiver_phone: String(e.target.value).replace(/\D/g, '').slice(0, 10) }))} inputMode="numeric" maxLength={10} />
                 <Field label="Address line 1" value={form.address_line1} onChange={set('address_line1')} required />
                 <Field label="Address line 2 (optional)" value={form.address_line2} onChange={set('address_line2')} />
                 <div className="grid gap-4 sm:grid-cols-2">

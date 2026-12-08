@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { packByVariant } from '@/lib/packs';
 import { adminFetch, peekAdmin } from '@/lib/adminCache';
 
 const inr = (paise?: number | null) => (paise ? `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—');
@@ -121,6 +122,9 @@ export default function AdminSubscriptionsPanel() {
                       <p className="text-gray-500">{s.customer_email}</p>
                       <p className="text-gray-500">{s.customer_phone}</p>
                       {s.shipping_phone && <p className="text-gray-500">Receiver: {s.shipping_phone}</p>}
+                      {Array.isArray(s.box_mix) && <p className="text-gray-500">Mix: {s.box_mix.map((v: string, i: number) => `Wk${i + 1} ${packByVariant(v)?.name || v}`).join(' · ')}</p>}
+                      {Array.isArray(s.next_box_mix) && <p className="text-gray-500">Next box: {s.next_box_mix.map((v: string, i: number) => `Wk${i + 1} ${packByVariant(v)?.name || v}`).join(' · ')}</p>}
+                      {s.pending_plan_id && <p className="text-gray-500">Switching plan → {s.pending_plan_id}</p>}
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-semibold">{s.plan?.name}</p>

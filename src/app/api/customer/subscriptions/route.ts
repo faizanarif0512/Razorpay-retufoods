@@ -10,12 +10,24 @@ import {
   setSubscriptionFlags,
   setSubscriptionSkip,
   cycleTotalPaise,
+  getActivePlans,
+  getPlanById,
+  getSellablePacks,
+  validateMix,
+  setBoxMix,
+  setPendingPlan,
+  ensureRazorpayPlan,
 } from '@/lib/db/subscriptions';
+import { normaliseMix } from '@/lib/packs';
 import {
   cancelRazorpaySubscription,
   pauseRazorpaySubscription,
   resumeRazorpaySubscription,
+  changeRazorpaySubscriptionPlan,
 } from '@/lib/payments/razorpay';
+
+// Changes to the next box close 48 hours before it is charged and dispatched
+const EDIT_CUTOFF_MS = 48 * 60 * 60 * 1000;
 import { sendSubscriptionCancelledEmail, sendAddressChangedAlert } from '@/lib/notifications/email';
 
 export async function GET(req: NextRequest) {
@@ -36,7 +48,18 @@ export async function GET(req: NextRequest) {
         })),
       }))
     );
-    return NextResponse.json({ success: true, subscriptions: withOrders });
+    const [plans, sellable] = await Promise.all([getActivePlans(), getSellablePacks()]);
+    const enriched = withOrders.map((s: any) => ({
+      ...s,
+      box_mix: s.plan ? normaliseMix(s.box_mix, s.plan.packs_per_cycle, s.plan.variant_id) : s.box_mix,
+      edit_until: s.next_charge_at ? new Date(new Date(s.next_charge_at).getTime() - EDIT_CUTOFF_MS).toISOString() : null,
+    }));
+    return NextResponse.json({
+      success: true,
+      subscriptions: enriched,
+      plans: plans.map((p) => ({ id: p.id, name: p.name, interval_weeks: p.interval_weeks, packs_per_cycle: p.packs_per_cycle, cycle_total_paise: cycleTotalPaise(p) })),
+      sellable: Object.keys(sellable),
+    });
   } catch (err: any) {
     console.error('[CUSTOMER SUBSCRIPTIONS ERROR]', err);
     return NextResponse.json({ success: false, error: 'Could not load subscriptions' }, { status: 500 });
@@ -49,7 +72,7 @@ export async function POST(req: NextRequest) {
   if (!customer) return NextResponse.json({ success: false, error: 'Please sign in' }, { status: 401 });
 
   try {
-    const { subscriptionId, action, address, addressId } = await req.json();
+    const { subscriptionId, action, address, addressId, mix, scope, planId } = await req.json();
     const sub = await getSubscriptionById(subscriptionId);
     if (!sub || sub.customer_id !== customer.id || !sub.razorpay_subscription_id) {
       return NextResponse.json({ success: false, error: 'Subscription not found' }, { status: 404 });
@@ -134,6 +157,63 @@ export async function POST(req: NextRequest) {
         if (after) sendAddressChangedAlert(after, box).catch(console.error);
       }
       return NextResponse.json({ success: true, subscription: updated, updatedBoxes: pendingBoxes.map((b) => b.order_reference) });
+    }
+
+    // Choose a pack for each week: for the next box only, or for this and every future box
+    if (action === 'mix') {
+      if (!['active', 'authenticated', 'paused'].includes(sub.status)) {
+        return NextResponse.json({ success: false, error: 'This subscription is not active' }, { status: 400 });
+      }
+      const pendingPlan = sub.pending_plan_id ? await getPlanById(sub.pending_plan_id) : null;
+      const plan = pendingPlan || sub.plan;
+      if (!plan) return NextResponse.json({ success: false, error: 'Plan not found' }, { status: 400 });
+      let clean: string[];
+      try {
+        clean = await validateMix(mix, plan);
+      } catch (e: any) {
+        return NextResponse.json({ success: false, error: e.message }, { status: 400 });
+      }
+      const s2 = scope === 'all' ? 'all' : 'next';
+      const tooLate = sub.next_charge_at && new Date(sub.next_charge_at).getTime() - Date.now() < EDIT_CUTOFF_MS;
+      if (s2 === 'next' && tooLate) {
+        return NextResponse.json(
+          { success: false, error: 'Your next box can no longer be changed (it closes 48 hours before dispatch). Choose “This and every future box” to change the boxes after it.' },
+          { status: 400 }
+        );
+      }
+      return NextResponse.json({ success: true, subscription: await setBoxMix(sub.id, clean, s2), appliesFrom: tooLate ? 'following' : 'next' });
+    }
+
+    // Switch between every 2 and every 4 weeks, from the next box
+    if (action === 'plan') {
+      if (!['active', 'authenticated'].includes(sub.status)) {
+        return NextResponse.json({ success: false, error: 'Only an active subscription can change plan' }, { status: 400 });
+      }
+      const target = await getPlanById(String(planId || ''));
+      if (!target || !target.is_active) return NextResponse.json({ success: false, error: 'This plan is not available' }, { status: 400 });
+      if (target.id === sub.plan_id) {
+        if (sub.pending_plan_id) {
+          const rzpPlan = await ensureRazorpayPlan(target);
+          await changeRazorpaySubscriptionPlan(rzpId, rzpPlan, target.total_cycles - (sub.paid_count || 0));
+          return NextResponse.json({ success: true, subscription: await setPendingPlan(sub.id, null) });
+        }
+        return NextResponse.json({ success: true, subscription: sub });
+      }
+      if (sub.next_charge_at && new Date(sub.next_charge_at).getTime() - Date.now() < EDIT_CUTOFF_MS) {
+        return NextResponse.json({ success: false, error: 'Your next box is within 48 hours of dispatch. Try again after it has been charged.' }, { status: 400 });
+      }
+      const rzpPlan = await ensureRazorpayPlan(target);
+      try {
+        await changeRazorpaySubscriptionPlan(rzpId, rzpPlan, target.total_cycles - (sub.paid_count || 0));
+      } catch (e: any) {
+        const why = e?.error?.description || e?.message || '';
+        console.error('[PLAN CHANGE ERROR]', why);
+        return NextResponse.json(
+          { success: false, error: `Razorpay couldn’t change the plan on this payment method${why ? ` (${why})` : ''}. You can cancel and start the new plan instead.` },
+          { status: 400 }
+        );
+      }
+      return NextResponse.json({ success: true, subscription: await setPendingPlan(sub.id, target.id) });
     }
 
     return NextResponse.json({ success: false, error: 'Unknown action' }, { status: 400 });

@@ -5,7 +5,7 @@ import { checkPincode, NOT_SERVICEABLE_MESSAGE } from '@/lib/db/pincodes';
 import { rememberAddress } from '@/lib/db/addresses';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 import { updateCustomerProfile } from '@/lib/db/service';
-import { getPlanById, createPendingSubscription, cycleTotalPaise, hasLiveSubscription } from '@/lib/db/subscriptions';
+import { getPlanById, createPendingSubscription, cycleTotalPaise, hasLiveSubscription, validateMix } from '@/lib/db/subscriptions';
 import { getSupabase } from '@/lib/db/supabase';
 
 // Starts a subscription checkout: saves a pending subscription and returns the Razorpay
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { plan_id, name, phone, receiver_phone, address_line1, address_line2, city, state, postal_code } = body || {};
+    const { plan_id, pack_variant_id, name, phone, receiver_phone, address_line1, address_line2, city, state, postal_code } = body || {};
 
     if (!name?.trim()) return NextResponse.json({ success: false, error: 'Full name is required' }, { status: 400 });
     if (!phone || phone.replace(/\D/g, '').length < 10) {
@@ -56,15 +56,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { data: variant } = await getSupabase().from('product_variants').select('stock_quantity, is_active').eq('id', plan.variant_id).single();
+    // The pack chosen on the product page fills every week of the box (editable later in the account)
+    const packVariant = (typeof pack_variant_id === 'string' && pack_variant_id) || plan.variant_id;
+    let mix: string[];
+    try {
+      mix = await validateMix(Array(plan.packs_per_cycle).fill(packVariant), plan);
+    } catch (e: any) {
+      return NextResponse.json({ success: false, error: e.message }, { status: 400 });
+    }
+    const { data: variant } = await getSupabase().from('product_variants').select('stock_quantity, is_active').eq('id', packVariant).single();
     if (!variant || variant.stock_quantity < plan.packs_per_cycle) {
-      return NextResponse.json({ success: false, error: 'This plan is temporarily out of stock. Please try again soon.' }, { status: 409 });
+      return NextResponse.json({ success: false, error: 'This pack is temporarily out of stock. Please try again soon.' }, { status: 409 });
     }
 
     const address = { name, phone, receiver_phone: receiverPhone(receiver_phone, phone), address_line1, address_line2, city, state, postal_code };
     await updateCustomerProfile(customer.id, { name, phone, address_line1, address_line2, city, state, postal_code } as any);
     await rememberAddress(customer.id, { name, phone: address.receiver_phone || phone, address_line1, address_line2: address_line2 || null, city, state, postal_code });
-    const { subscription, isSimulator } = await createPendingSubscription(customer, plan, address);
+    const { subscription, isSimulator } = await createPendingSubscription(customer, plan, address, mix);
 
     return NextResponse.json({
       success: true,

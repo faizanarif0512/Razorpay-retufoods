@@ -1,3 +1,4 @@
+import { PACKS, packByVariant, normaliseMix } from '@/lib/packs';
 import { receiverPhone } from '@/lib/receiverPhone';
 import crypto from 'crypto';
 import { getSupabase } from './supabase';
@@ -40,6 +41,9 @@ export interface Subscription {
   shipping_postal_code: string;
   shipping_country: string;
   shipping_phone?: string | null;
+  box_mix?: string[] | null;
+  next_box_mix?: string[] | null;
+  pending_plan_id?: string | null;
   paid_count: number;
   current_start: string | null;
   current_end: string | null;
@@ -93,7 +97,7 @@ export async function getPlanById(id: string): Promise<SubscriptionPlan | null> 
 }
 
 // Razorpay plans can't change price, so create a fresh one whenever our price no longer matches
-async function ensureRazorpayPlan(plan: SubscriptionPlan): Promise<string> {
+export async function ensureRazorpayPlan(plan: SubscriptionPlan): Promise<string> {
   const amount = cycleTotalPaise(plan);
   if (plan.razorpay_plan_id && plan.razorpay_plan_amount_paise === amount) return plan.razorpay_plan_id;
   const razorpayPlanId = await createRazorpayPlan({
@@ -169,7 +173,8 @@ export async function hasLiveSubscription(customerId: string): Promise<boolean> 
 export async function createPendingSubscription(
   customer: Customer,
   plan: SubscriptionPlan,
-  address: ShippingAddress
+  address: ShippingAddress,
+  mix?: string[]
 ): Promise<{ subscription: Subscription; isSimulator: boolean }> {
   const razorpayPlanId = await ensureRazorpayPlan(plan);
   const id = newId('sub');
@@ -189,6 +194,7 @@ export async function createPendingSubscription(
     shipping_state: address.state.trim(),
     shipping_postal_code: address.postal_code.trim(),
     shipping_phone: receiverPhone(address.receiver_phone, address.phone),
+    box_mix: mix && mix.length ? mix : null,
     created_at: now,
     updated_at: now,
   }));
@@ -286,11 +292,22 @@ export async function createSubscriptionCycleOrder(
   if (existing) return { order: existing, created: false };
 
   const sb = getSupabase();
-  const plan = sub.plan || (await getPlanById(sub.plan_id));
+  // A plan change chosen in the account takes effect from this box
+  const pendingPlanId = (sub as any).pending_plan_id as string | null;
+  const plan = (pendingPlanId && (await getPlanById(pendingPlanId))) || sub.plan || (await getPlanById(sub.plan_id));
   if (!plan) throw new Error(`Plan ${sub.plan_id} not found`);
-  const variant = check(
-    await sb.from('product_variants').select('*, product:products(id, name, image_url)').eq('id', plan.variant_id).single()
-  ) as any;
+  // This box's packs: one per week of the box, from the next-box mix or the usual mix
+  let mix = mixForNextBox(sub, plan);
+  let variants = check(
+    await sb.from('product_variants').select('*, product:products(id, name, image_url)').in('id', [...new Set([...mix, plan.variant_id])])
+  ) as any[];
+  // The customer is already charged: if a chosen pack no longer exists, send the plan's default pack instead
+  const known = new Set(variants.map((v) => v.id));
+  mix = mix.map((v) => (known.has(v) ? v : plan.variant_id));
+  const counts = new Map<string, number>();
+  for (const v of mix) counts.set(v, (counts.get(v) || 0) + 1);
+  variants = variants.filter((v) => counts.has(v.id));
+  const boxNote = mix.map((v, i) => `Wk ${i + 1}: ${packByVariant(v)?.name || v}`).join(' · ');
 
   const total = amountPaise || cycleTotalPaise(plan);
   const now = new Date().toISOString();
@@ -322,27 +339,34 @@ export async function createSubscriptionCycleOrder(
     razorpay_order_id: null,
     razorpay_payment_id: razorpayPaymentId,
     // paid_count is synced from Razorpay before this runs, so it already includes this charge
-    notes: `${plan.name} — cycle ${Math.max(sub.paid_count, 1)}`,
+    notes: `${plan.name} — cycle ${Math.max(sub.paid_count, 1)} — ${boxNote}`,
     stock_restored: false,
     order_type: 'subscription',
     subscription_id: sub.id,
     created_at: now,
     updated_at: now,
   };
-  const itemRows = [{
-    id: newId('item'),
-    order_id: orderId,
-    product_id: variant.product_id,
-    variant_id: variant.id,
-    product_name: variant.product.name,
-    variant_name: variant.name,
-    sku: variant.sku,
-    quantity: plan.packs_per_cycle,
-    unit_price_paise: unitPrice,
-    total_price_paise: unitPrice * plan.packs_per_cycle,
-    image_url: variant.product.image_url,
-    created_at: now,
-  }];
+  // Same price whatever the mix: the plan price is split evenly across the packs
+  const itemRows = variants.map((variant) => {
+    const qty = counts.get(variant.id) || 0;
+    return {
+      id: newId('item'),
+      order_id: orderId,
+      product_id: variant.product_id,
+      variant_id: variant.id,
+      product_name: variant.product.name,
+      variant_name: variant.name,
+      sku: variant.sku,
+      quantity: qty,
+      unit_price_paise: unitPrice,
+      total_price_paise: unitPrice * qty,
+      image_url: variant.product.image_url,
+      created_at: now,
+    };
+  });
+  // Rounding: make the lines add up to the plan price exactly
+  const diff = plan.price_paise - itemRows.reduce((s, r) => s + r.total_price_paise, 0);
+  if (diff && itemRows.length) itemRows[0].total_price_paise += diff;
 
   const reserved = await sb.rpc('create_order_with_reservation', { p_order: orderRow, p_items: itemRows });
   if (reserved.error) {
@@ -357,6 +381,15 @@ export async function createSubscriptionCycleOrder(
     check(await sb.from('order_items').insert(itemRows));
   }
 
+  // The one-off mix and any plan change have now been used
+  const after: Record<string, any> = { next_box_mix: null, updated_at: new Date().toISOString() };
+  if (pendingPlanId && plan.id === pendingPlanId) {
+    after.plan_id = plan.id;
+    after.pending_plan_id = null;
+    after.box_mix = normaliseMix((sub as any).box_mix, plan.packs_per_cycle, plan.variant_id);
+  }
+  await sb.from('subscriptions').update(after).eq('id', sub.id);
+
   const order = await markOrderPaid(orderId, razorpayPaymentId);
   return { order, created: true };
 }
@@ -367,4 +400,77 @@ export async function getOrdersForSubscription(subId: string): Promise<Order[]> 
   ) as any[];
   const orders = await Promise.all(rows.map((r) => getOrderById(r.id)));
   return orders.filter(Boolean) as Order[];
+}
+
+// ---- Six-pack catalogue and box mixes (product-page wireframe) ----
+
+export interface SellablePack {
+  variantId: string;
+  productId: string;
+  name: string;
+  productName: string;
+  sku: string;
+  flavor: string;
+  pricePaise: number;
+  stock: number;
+  imageUrl: string | null;
+  gallery: string[];
+}
+
+/** Six-pack variants that can be bought now (active, product active, in stock) */
+export async function getSellablePacks(): Promise<Record<string, SellablePack>> {
+  const ids = PACKS.map((p) => p.variantId).filter(Boolean) as string[];
+  const rows = check(
+    await getSupabase()
+      .from('product_variants')
+      .select('id, product_id, name, sku, price_paise, stock_quantity, is_active, product:products(id, name, flavor, image_url, gallery_json, is_active)')
+      .in('id', ids)
+  ) as any[];
+  const out: Record<string, SellablePack> = {};
+  for (const v of rows) {
+    if (!v.is_active || !v.product?.is_active || Number(v.stock_quantity) <= 0) continue;
+    out[v.id] = {
+      variantId: v.id,
+      productId: v.product_id,
+      name: v.name,
+      productName: v.product?.name || '',
+      sku: v.sku,
+      flavor: v.product?.flavor || '',
+      pricePaise: Number(v.price_paise),
+      stock: Number(v.stock_quantity),
+      imageUrl: v.product?.image_url || null,
+      gallery: Array.isArray(v.product?.gallery_json) ? v.product.gallery_json.filter((x: any) => typeof x === 'string') : [],
+    };
+  }
+  return out;
+}
+
+/** Validates a mix (one sellable six-pack per week) against a plan */
+export async function validateMix(mix: unknown, plan: SubscriptionPlan): Promise<string[]> {
+  if (!Array.isArray(mix) || mix.length !== plan.packs_per_cycle) throw new Error(`Choose a pack for each of the ${plan.packs_per_cycle} weeks`);
+  const sellable = await getSellablePacks();
+  for (const v of mix) {
+    if (typeof v !== 'string' || !packByVariant(v)) throw new Error('Unknown pack');
+    if (!sellable[v]) throw new Error(`${packByVariant(v)!.name} is not available yet`);
+  }
+  return mix as string[];
+}
+
+/** The packs for the next box: one-off mix first, then the usual mix, then the plan's default pack */
+export function mixForNextBox(sub: Subscription, plan: SubscriptionPlan): string[] {
+  return normaliseMix((sub as any).next_box_mix || (sub as any).box_mix, plan.packs_per_cycle, plan.variant_id);
+}
+
+export async function setBoxMix(subId: string, mix: string[], scope: 'next' | 'all'): Promise<Subscription> {
+  const fields =
+    scope === 'next'
+      ? { next_box_mix: mix, updated_at: new Date().toISOString() }
+      : { box_mix: mix, next_box_mix: null, updated_at: new Date().toISOString() };
+  check(await getSupabase().from('subscriptions').update(fields).eq('id', subId));
+  return (await getSubscriptionById(subId))!;
+}
+
+export async function setPendingPlan(subId: string, planId: string | null): Promise<Subscription> {
+  check(await getSupabase().from('subscriptions').update({ pending_plan_id: planId, updated_at: new Date().toISOString() }).eq('id', subId));
+  return (await getSubscriptionById(subId))!;
 }

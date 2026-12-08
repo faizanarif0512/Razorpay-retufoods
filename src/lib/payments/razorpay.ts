@@ -266,3 +266,15 @@ export function verifyWebhookSignature(
 
   return crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
 }
+
+/** Switch a subscription to another plan from the next billing cycle */
+export async function changeRazorpaySubscriptionPlan(subscriptionId: string, razorpayPlanId: string, remainingCount: number): Promise<void> {
+  const client = getRazorpayClient();
+  if (!client || subscriptionId.startsWith('sub_sim_')) return;
+  await (client.subscriptions as any).update(subscriptionId, {
+    plan_id: razorpayPlanId,
+    remaining_count: Math.max(1, remainingCount),
+    schedule_change_at: 'cycle_end',
+    customer_notify: 1,
+  });
+}

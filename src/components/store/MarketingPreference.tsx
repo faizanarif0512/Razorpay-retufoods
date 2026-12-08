@@ -38,7 +38,7 @@ export default function MarketingPreference() {
   };
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-retu-border shadow-sm sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+    <div id="privacy" className="bg-white p-6 rounded-2xl border border-retu-border shadow-sm sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-xl bg-pink-50 text-retu-pink flex items-center justify-center shrink-0">
           <Mail className="w-5 h-5" />
