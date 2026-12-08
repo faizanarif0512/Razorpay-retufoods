@@ -1,3 +1,4 @@
+import { recordTermsAcceptance } from '@/lib/db/consents';
 import { receiverPhone, isValidReceiverPhone } from '@/lib/receiverPhone';
 import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse } from 'next/server';
@@ -20,6 +21,9 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
+    if (body?.accept_terms !== true) {
+      return NextResponse.json({ success: false, error: 'Please confirm you are 18 or older and agree to the Terms, Refund Policy and Privacy Policy.' }, { status: 400 });
+    }
     const { plan_id, pack_variant_id, name, phone, receiver_phone, address_line1, address_line2, city, state, postal_code } = body || {};
 
     if (!name?.trim()) return NextResponse.json({ success: false, error: 'Full name is required' }, { status: 400 });
@@ -71,6 +75,7 @@ export async function POST(req: NextRequest) {
 
     const address = { name, phone, receiver_phone: receiverPhone(receiver_phone, phone), address_line1, address_line2, city, state, postal_code };
     await updateCustomerProfile(customer.id, { name, phone, address_line1, address_line2, city, state, postal_code } as any);
+    await recordTermsAcceptance(customer.id, 'subscribe');
     await rememberAddress(customer.id, { name, phone: address.receiver_phone || phone, address_line1, address_line2: address_line2 || null, city, state, postal_code });
     const { subscription, isSimulator } = await createPendingSubscription(customer, plan, address, mix);
 

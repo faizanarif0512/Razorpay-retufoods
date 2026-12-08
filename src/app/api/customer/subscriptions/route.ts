@@ -124,9 +124,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'Only an active subscription can skip a delivery' }, { status: 400 });
       }
       const nextCharge = sub.next_charge_at ? new Date(sub.next_charge_at) : null;
-      if (!nextCharge || nextCharge.getTime() - Date.now() < 60 * 60 * 1000) {
+      if (!nextCharge || nextCharge.getTime() - Date.now() < EDIT_CUTOFF_MS) {
         return NextResponse.json(
-          { success: false, error: 'Your next delivery is already being processed. You can skip the one after it once it has been charged.' },
+          { success: false, error: 'Your next box is less than 48 hours away, so it can no longer be skipped. You can skip the one after it once it has been charged.' },
           { status: 400 }
         );
       }

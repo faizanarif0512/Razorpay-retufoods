@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
+import { Lock, Mail, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
 import '../../admin-ui.css';
 
 export default function AdminLoginPage() {
@@ -10,6 +10,10 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Two-step verification: 'none' → password step; 'code' → enter app code; 'setup' → link the app first
+  const [step, setStep] = useState<'none' | 'code' | 'setup'>('none');
+  const [code, setCode] = useState('');
+  const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,11 +26,22 @@ export default function AdminLoginPage() {
         fetch('/api/admin/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), password }),
+          body: JSON.stringify({ email: email.trim(), password, code: step === 'none' ? undefined : code.trim() }),
         });
       let res = await send().catch(() => null);
       if (!res || res.status >= 500) res = await send();
       const data = await res.json().catch(() => null);
+      if (data?.mfaSetup) {
+        setSetup({ secret: data.secret, otpauthUrl: data.otpauthUrl });
+        setStep('setup');
+      } else if (data?.mfaRequired) {
+        setStep('code');
+      }
+      if ((data?.mfaSetup || data?.mfaRequired) && !data?.error) {
+        setCode('');
+        setLoading(false);
+        return;
+      }
       if (!res.ok || !data?.success) {
         throw new Error(data?.error || (res.status >= 500 ? 'The server is busy. Please try again.' : 'Authentication failed'));
       }
@@ -99,6 +114,37 @@ export default function AdminLoginPage() {
             </div>
           </div>
 
+          {step !== 'none' && (
+            <div className="space-y-3 rounded-2xl border border-retu-border bg-gray-50 p-4">
+              <p className="flex items-center gap-2 text-xs font-bold text-retu-charcoal"><ShieldCheck className="w-4 h-4 text-retu-pink" /> Two-step verification</p>
+              {step === 'setup' && setup && (
+                <div className="space-y-2 text-[11px] text-gray-600">
+                  <p>First time: add your admin account to an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password or similar).</p>
+                  <ol className="list-decimal pl-4 space-y-1">
+                    <li>In the app, choose <b>Add account → Enter a setup key</b> (or open the link below on your phone).</li>
+                    <li>Account: <b>Retü Admin</b> · Key: <code className="select-all break-all rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-retu-charcoal">{setup.secret.replace(/(.{4})/g, '$1 ').trim()}</code> · Time-based</li>
+                    <li>Type the 6-digit code it shows below.</li>
+                  </ol>
+                  <a href={setup.otpauthUrl} className="underline text-retu-pink">Open in authenticator app (on phone)</a>
+                </div>
+              )}
+              {step === 'code' && <p className="text-[11px] text-gray-600">Enter the 6-digit code from your authenticator app.</p>}
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                maxLength={6}
+                pattern="[0-9]{6}"
+                placeholder="123456"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                aria-label="6-digit code"
+                className="w-full px-4 py-2.5 bg-white border border-retu-border rounded-xl text-center text-lg tracking-[0.4em] font-semibold text-retu-charcoal focus:outline-none focus:border-retu-charcoal"
+              />
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -110,7 +156,7 @@ export default function AdminLoginPage() {
                 <span>Authenticating...</span>
               </>
             ) : (
-              <span>Sign In to Dashboard</span>
+              <span>{step === 'none' ? 'Sign In to Dashboard' : step === 'setup' ? 'Turn on and sign in' : 'Verify and sign in'}</span>
             )}
           </button>
         </form>

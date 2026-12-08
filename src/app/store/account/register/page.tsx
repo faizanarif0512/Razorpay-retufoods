@@ -1,6 +1,7 @@
 'use client';
 
 import MarketingOptIn from '@/components/store/MarketingOptIn';
+import TermsAgree from '@/components/store/TermsAgree';
 import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ function CustomerRegisterForm() {
   const redirect = searchParams.get('redirect') || '/store/account/orders';
 
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [termsOk, setTermsOk] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -59,6 +61,7 @@ function CustomerRegisterForm() {
           phone: formData.phone.trim(),
           password: formData.password,
           marketing_opt_in: marketingOptIn,
+          accept_terms: termsOk,
           address_line1: formData.address_line1.trim(),
           city: formData.city.trim(),
           state: formData.state.trim(),
@@ -244,6 +247,7 @@ function CustomerRegisterForm() {
             </div>
           </div>
 
+          <TermsAgree checked={termsOk} onChange={setTermsOk} action="creating an account" />
           <MarketingOptIn checked={marketingOptIn} onChange={setMarketingOptIn} />
 
           <button
@@ -263,11 +267,6 @@ function CustomerRegisterForm() {
               </>
             )}
           </button>
-          <p className="text-center text-[11px] text-gray-500">
-            By creating an account you confirm you are 18 or older and agree to our{' '}
-            <Link href="/terms" className="underline">Terms of Service</Link> and{' '}
-            <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.
-          </p>
         </form>
 
         <div className="pt-4 border-t border-retu-border text-center space-y-2 text-xs">

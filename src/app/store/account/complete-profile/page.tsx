@@ -1,6 +1,7 @@
 'use client';
 
 import MarketingOptIn from '@/components/store/MarketingOptIn';
+import TermsAgree from '@/components/store/TermsAgree';
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -27,6 +28,7 @@ function CompleteProfileForm() {
   const [hasPhone, setHasPhone] = useState(false);
   const [pinNote, setPinNote] = useState<string | null>(null);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [termsOk, setTermsOk] = useState(false);
   const [f, setF] = useState({
     name: '',
     phone: '',
@@ -99,7 +101,7 @@ function CompleteProfileForm() {
       const p = await fetch('/api/customer/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: f.name, phone: f.phone }),
+        body: JSON.stringify({ name: f.name, phone: f.phone, accept_terms: termsOk }),
       }).then((r) => r.json());
       if (!p.success) throw new Error(p.error);
       if (marketingOptIn) {
@@ -231,6 +233,7 @@ function CompleteProfileForm() {
             </>
           )}
 
+          <TermsAgree checked={termsOk} onChange={setTermsOk} action="continuing" />
           <MarketingOptIn checked={marketingOptIn} onChange={setMarketingOptIn} />
 
           <button

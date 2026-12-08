@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { getSupabase } from './supabase';
+import { recordConsent } from './consents';
 import { sendTransactionalEmail } from '../notifications/email';
 
 // Marketing consent + campaign drafts. Emails go through the same sender as order emails
@@ -17,6 +18,8 @@ function check<T>(res: { data: T; error: any }): T {
 
 /** Record a yes (or an explicit no). A "yes" from a form never overrides a later unsubscribe unless ticked again. */
 export async function setMarketingConsent(customerId: string, optIn: boolean, source: string): Promise<void> {
+  // Evidence row first (append-only), then the quick-lookup fields on the customer
+  await recordConsent(customerId, 'marketing_email', optIn, source, source === 'unsubscribe_link' ? 'email' : 'web');
   const now = new Date().toISOString();
   check(
     await getSupabase()

@@ -7,6 +7,7 @@ import PincodeNotice from '@/components/store/PincodeNotice';
 import SavedAddressPicker from '@/components/store/SavedAddressPicker';
 import { INDIAN_STATES, usePincodeLookup } from '@/lib/pincodeClient';
 import { packByVariant, PACKS } from '@/lib/packs';
+import TermsAgree from '@/components/store/TermsAgree';
 
 declare global {
   interface Window {
@@ -60,6 +61,7 @@ export default function SubscribeClient() {
   const [phoneLocked, setPhoneLocked] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', receiver_phone: '', address_line1: '', address_line2: '', city: 'Bengaluru', state: 'Karnataka', postal_code: '' });
   const [submitting, setSubmitting] = useState(false);
+  const [termsOk, setTermsOk] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ orderReference: string } | null>(null);
 
@@ -119,7 +121,7 @@ export default function SubscribeClient() {
       const res = await fetch('/api/subscriptions/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan_id: plan.id, pack_variant_id: packVariant, ...form }),
+        body: JSON.stringify({ plan_id: plan.id, pack_variant_id: packVariant, accept_terms: termsOk, ...form }),
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'Could not start the subscription');
@@ -346,6 +348,7 @@ export default function SubscribeClient() {
                   </p>
                 )}
 
+                <TermsAgree checked={termsOk} onChange={setTermsOk} action="subscribing" />
                 <button
                   type="submit"
                   disabled={submitting || !plan?.in_stock || pinBlocked}
@@ -354,12 +357,7 @@ export default function SubscribeClient() {
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {submitting ? 'Opening secure payment…' : `Subscribe — ${plan ? inr(plan.cycle_total_paise) : ''}`}
                 </button>
-                <p className="text-center text-xs text-neutral-500">
-                  Secure payment. By subscribing you confirm you are 18 or older and agree to our{' '}
-                  <Link href="/terms" className="underline">Terms of Service</Link>,{' '}
-                  <Link href="/refund-policy" className="underline">Refund &amp; Cancellation Policy</Link> and{' '}
-                  <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.
-                </p>
+                <p className="text-center text-xs text-neutral-500">Secure payment. Renews every {plan?.interval_weeks} weeks at {plan ? inr(plan.cycle_total_paise) : ''} until you cancel; cancel anytime in your account.</p>
               </div>
             )}
           </div>

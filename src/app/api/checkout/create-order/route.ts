@@ -1,3 +1,4 @@
+import { recordTermsAcceptance } from '@/lib/db/consents';
 import { setMarketingConsent } from '@/lib/db/marketing';
 import { receiverPhone, isValidReceiverPhone } from '@/lib/receiverPhone';
 import { comingSoonBlock } from '@/lib/comingSoon';
@@ -23,6 +24,9 @@ export async function POST(req: NextRequest) {
   if (closed) return closed;
   try {
     const body = await req.json();
+    if (body?.accept_terms !== true) {
+      return NextResponse.json({ success: false, error: 'Please confirm you are 18 or older and agree to the Terms, Refund Policy and Privacy Policy.' }, { status: 400 });
+    }
 
     const {
       customer_name,
@@ -149,7 +153,7 @@ export async function POST(req: NextRequest) {
 
     // Launch pricing rule: one-off purchases are a single trial six-pack for first-time buyers only.
     // Everyone else buys through a subscription (/store/subscribe).
-    const firstTime = await isFirstTimeBuyer({ customerId: customer.id, email: normalizedEmail, phone: customer_phone });
+    const firstTime = await isFirstTimeBuyer({ customerId: customer.id, email: normalizedEmail, phone: customer_phone, address: { line1: shipping_address_line1, postalCode: String(shipping_postal_code || '').trim() } });
     if (!firstTime) {
       return NextResponse.json(
         {
@@ -176,6 +180,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Only a ticked box records consent; an unticked box never removes an earlier yes
+    await recordTermsAcceptance(customer.id, 'checkout');
     if (body.marketing_opt_in === true) await setMarketingConsent(customer.id, true, 'checkout');
 
     // Keep the address in the customer's address book for next time

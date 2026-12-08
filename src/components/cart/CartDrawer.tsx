@@ -11,7 +11,7 @@ export default function CartDrawer() {
 
   if (!isCartOpen) return null;
 
-  const FREE_SHIPPING_THRESHOLD_PAISE = 99900;
+  const FREE_SHIPPING_THRESHOLD_PAISE = 0; // All-in pricing: delivery is always included
   const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - subtotalPaise);
   const progressPercent = Math.min(100, Math.round((subtotalPaise / FREE_SHIPPING_THRESHOLD_PAISE) * 100));
 
@@ -50,7 +50,7 @@ export default function CartDrawer() {
           ) : (
             <p className="text-emerald-700 font-semibold flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              You unlocked FREE Refrigerated Cold-Chain Delivery!
+              Prices include GST and chilled delivery.
             </p>
           )}
           <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2 overflow-hidden">

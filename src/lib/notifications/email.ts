@@ -52,7 +52,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ s
         headers: payload.headers,
       });
 
-      console.log(`[SMTP EMAIL SENT] Subject: "${payload.subject}" to ${payload.to} (Message ID: ${info.messageId})${payload.attachments?.length ? ` [${payload.attachments.length} attachment(s)]` : ''}`);
+      console.log(`[SMTP EMAIL SENT] Subject: "${payload.subject}" (Message ID: ${info.messageId})${payload.attachments?.length ? ` [${payload.attachments.length} attachment(s)]` : ''}`);
       return { success: true, messageId: info.messageId };
     } catch (err: any) {
       console.error('[SMTP EMAIL ERROR]:', err);
@@ -96,7 +96,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ s
   // 3. Console Simulator (Safe fallback when SMTP is not configured)
   console.log('\n======================================================');
   console.log(`[TRANSACTIONAL EMAIL SIMULATOR]`);
-  console.log(`To: ${payload.to}`);
+  console.log(`To: ${payload.to.replace(/^(.).*(@.*)$/, '$1***$2')}`);
   console.log(`From: ${fromAddress}`);
   console.log(`Subject: ${payload.subject}`);
   console.log('------------------------------------------------------');

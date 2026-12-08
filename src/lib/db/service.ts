@@ -166,8 +166,8 @@ export async function validateCartItems(clientItems: { variant_id: string; quant
     });
   }
 
-  // Free cold-chain express shipping above ₹999 (99900 paise); otherwise ₹99 flat.
-  result.shipping_paise = result.subtotal_paise >= 99900 ? 0 : 9900;
+  // All-in pricing: every price already includes GST and chilled delivery; no delivery line is ever added
+  result.shipping_paise = 0;
   result.tax_paise = 0;
   result.total_paise = result.subtotal_paise + result.shipping_paise - result.discount_paise;
 
@@ -674,9 +674,23 @@ export async function isWebhookProcessed(eventId: string): Promise<boolean> {
   return !!row;
 }
 
+// Keeps only identifiers and status, never the raw payload (it can hold names, emails and phone numbers)
+export function webhookSummary(payload: any): Record<string, string | number | null> {
+  const p = payload?.payload || {};
+  return {
+    payment_id: p.payment?.entity?.id ?? null,
+    order_id: p.payment?.entity?.order_id ?? p.order?.entity?.id ?? null,
+    subscription_id: p.subscription?.entity?.id ?? null,
+    refund_id: p.refund?.entity?.id ?? null,
+    status: p.payment?.entity?.status ?? p.subscription?.entity?.status ?? p.refund?.entity?.status ?? null,
+    amount: p.payment?.entity?.amount ?? p.refund?.entity?.amount ?? null,
+    method: p.payment?.entity?.method ?? null,
+  };
+}
+
 export async function recordWebhookEvent(eventId: string, eventType: string, payload: any): Promise<void> {
   check(await getSupabase().from('webhook_events').upsert(
-    { id: eventId, event_type: eventType, payload_json: payload, status: 'received' },
+    { id: eventId, event_type: eventType, payload_json: webhookSummary(payload), status: 'received' },
     { onConflict: 'id', ignoreDuplicates: true }
   ));
 }

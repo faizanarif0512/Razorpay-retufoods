@@ -9,7 +9,7 @@ import { useCart } from '@/context/CartContext';
 export default function CartPage() {
   const { items, updateQuantity, removeItem, subtotalPaise } = useCart();
 
-  const FREE_SHIPPING_THRESHOLD_PAISE = 99900;
+  const FREE_SHIPPING_THRESHOLD_PAISE = 0; // All-in pricing: delivery is always included
   const isFreeShipping = subtotalPaise >= FREE_SHIPPING_THRESHOLD_PAISE;
   const shippingPaise = items.length === 0 ? 0 : isFreeShipping ? 0 : 9900;
   const totalPaise = subtotalPaise + shippingPaise;
@@ -138,7 +138,7 @@ export default function CartPage() {
                   <span>Refrigerated Delivery (2-8°C)</span>
                   {isFreeShipping ? (
                     <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                      FREE
+                      Included
                     </span>
                   ) : (
                     <span className="font-bold text-retu-charcoal">₹{(shippingPaise / 100).toFixed(0)}</span>

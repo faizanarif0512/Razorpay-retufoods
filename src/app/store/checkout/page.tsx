@@ -1,6 +1,7 @@
 'use client';
 
 import MarketingOptIn from '@/components/store/MarketingOptIn';
+import TermsAgree from '@/components/store/TermsAgree';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -36,6 +37,7 @@ export default function CheckoutPage() {
 
   // Form State
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [termsOk, setTermsOk] = useState(false);
   // PIN code already checked on the product page
   useEffect(() => {
     const pin = new URLSearchParams(window.location.search).get('pin');
@@ -84,7 +86,7 @@ export default function CheckoutPage() {
     };
   } | null>(null);
 
-  const FREE_SHIPPING_THRESHOLD_PAISE = 99900;
+  const FREE_SHIPPING_THRESHOLD_PAISE = 0; // All-in pricing: delivery is always included
   const isFreeShipping = subtotalPaise >= FREE_SHIPPING_THRESHOLD_PAISE;
   const shippingPaise = items.length === 0 ? 0 : isFreeShipping ? 0 : 9900;
   const totalPaise = subtotalPaise + shippingPaise;
@@ -155,6 +157,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           ...formData,
           marketing_opt_in: marketingOptIn,
+          accept_terms: termsOk,
           items: items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
         }),
       });
@@ -604,6 +607,7 @@ export default function CheckoutPage() {
                 />
               </div>
 
+              <TermsAgree checked={termsOk} onChange={setTermsOk} action="placing this order" />
               <MarketingOptIn checked={marketingOptIn} onChange={setMarketingOptIn} />
 
               {/* Submit to Payment */}
@@ -625,12 +629,6 @@ export default function CheckoutPage() {
                 )}
               </button>
 
-              <p className="text-center text-[11px] text-gray-500">
-                By paying you confirm you are 18 or older and agree to our{' '}
-                <Link href="/terms" className="underline">Terms of Service</Link>,{' '}
-                <Link href="/refund-policy" className="underline">Refund &amp; Cancellation Policy</Link> and{' '}
-                <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.
-              </p>
 
               <div className="flex items-center justify-center gap-6 text-[11px] text-gray-500 pt-2">
                 <span>✓ UPI, Credit / Debit Cards, NetBanking</span>
@@ -687,7 +685,7 @@ export default function CheckoutPage() {
                 <div className="flex justify-between items-center text-gray-600">
                   <span>Cold-Chain Insulated Shipping</span>
                   {isFreeShipping ? (
-                    <span className="font-bold text-emerald-600 uppercase text-[11px]">Free Delivery</span>
+                    <span className="font-bold text-emerald-600 uppercase text-[11px]">Included</span>
                   ) : (
                     <span className="font-semibold text-retu-charcoal">₹{(shippingPaise / 100).toFixed(2)}</span>
                   )}

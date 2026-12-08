@@ -77,3 +77,21 @@ export async function authenticateAdminCredentials(email: string, password: stri
 
 export { SESSION_COOKIE_NAME };
 
+
+/** Password check only; returns the admin row (with two-step fields) or null. */
+export async function checkAdminPassword(email: string, password: string): Promise<any | null> {
+  const { data: admin, error } = await getSupabase()
+    .from('admin_users')
+    .select('*')
+    .eq('email', email.toLowerCase().trim())
+    .eq('is_active', true)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!admin || !verifyPassword(password, admin.password_hash, admin.password_salt)) return null;
+  return admin;
+}
+
+export async function updateAdminTotp(adminId: string, fields: Record<string, any>): Promise<void> {
+  const { error } = await getSupabase().from('admin_users').update(fields).eq('id', adminId);
+  if (error) throw new Error(error.message);
+}

@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       if (!PACKS.some((p) => p.variantId === body.packVariantId)) return NextResponse.json({ success: false, error: 'Unknown pack' }, { status: 400 });
       const { error } = await getSupabase().from('product_variants').update({ is_active: body.active, updated_at: new Date().toISOString() }).eq('id', body.packVariantId);
       if (error) throw new Error(error.message);
-      console.log(`[ADMIN] ${admin.email} turned pack ${body.packVariantId} ${body.active ? 'on' : 'off'}`);
+      console.log(`[ADMIN] admin ${admin.adminId} turned pack ${body.packVariantId} ${body.active ? 'on' : 'off'}`);
       revalidatePath('/store');
       revalidatePath('/store/products/[slug]', 'page');
       return NextResponse.json({ success: true, packs: await packStatus() });

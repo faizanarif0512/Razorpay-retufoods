@@ -48,7 +48,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       .map((a: any) => ({ batch_id: String(a.batch_id), quantity: Math.floor(Number(a.quantity)) }))
       .filter((a: any) => a.quantity > 0);
     await setItemBatches(line.id, allocations);
-    console.log(`[BATCHES] ${admin.email} set batches for ${order.order_reference} line ${line.id}`, allocations);
+    console.log(`[BATCHES] admin ${admin.adminId} set batches for ${order.order_reference} line ${line.id}`, allocations);
     return NextResponse.json({ success: true, allocations: await getOrderBatches(orderId) });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message || 'Could not save batches' }, { status: 400 });

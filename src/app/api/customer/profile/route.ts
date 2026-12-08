@@ -1,3 +1,4 @@
+import { recordTermsAcceptance } from '@/lib/db/consents';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 import { updateCustomerProfile, PhoneLockError } from '@/lib/db/service';
@@ -15,6 +16,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Please enter a valid 10-digit Indian mobile number' }, { status: 400 });
     }
     const updated = await updateCustomerProfile(customer.id, { name, phone: `+91${digits}` });
+    if (body?.accept_terms === true) await recordTermsAcceptance(customer.id, 'google_signup');
     return NextResponse.json({ success: true, customer: updated });
   } catch (err: any) {
     if (err instanceof PhoneLockError) return NextResponse.json({ success: false, error: err.message }, { status: 409 });

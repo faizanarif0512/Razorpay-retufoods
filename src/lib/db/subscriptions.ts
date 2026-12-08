@@ -120,7 +120,7 @@ const phoneKey = (phone: string) => phone.replace(/\D/g, '').slice(-10);
 
 // A customer is a first-time buyer only if no completed purchase or live subscription matches
 // their account, email or phone number (so a new account can't reuse an old number for the trial)
-export async function isFirstTimeBuyer(params: { customerId?: string | null; email: string; phone: string }): Promise<boolean> {
+export async function isFirstTimeBuyer(params: { customerId?: string | null; email: string; phone: string; address?: { line1: string; postalCode: string } }): Promise<boolean> {
   const sb = getSupabase();
   const email = params.email.trim().toLowerCase();
   const phone = phoneKey(params.phone);
@@ -133,6 +133,15 @@ export async function isFirstTimeBuyer(params: { customerId?: string | null; ema
     await sb.from('orders').select('id').in('payment_status', ['paid', 'partially_refunded', 'refunded']).or(filters.join(',')).limit(1)
   ) as any[];
   if (purchased.length > 0) return false;
+
+  // Same delivery address (house/street line + PIN code) also counts as having bought before
+  if (params.address?.line1 && /^\d{6}$/.test(params.address.postalCode || '')) {
+    const key = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const sameArea = check(
+      await sb.from('orders').select('shipping_address_line1').eq('shipping_postal_code', params.address.postalCode).in('payment_status', ['paid', 'partially_refunded', 'refunded']).limit(500)
+    ) as any[];
+    if (sameArea.some((o) => key(o.shipping_address_line1) === key(params.address!.line1))) return false;
+  }
 
   const subs = check(
     await sb.from('subscriptions').select('id').in('status', LIVE_STATUSES).or(filters.join(',')).limit(1)

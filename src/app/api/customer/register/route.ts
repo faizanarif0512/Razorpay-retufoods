@@ -1,3 +1,4 @@
+import { recordTermsAcceptance } from '@/lib/db/consents';
 import { setMarketingConsent } from '@/lib/db/marketing';
 import { comingSoonBlock } from '@/lib/comingSoon';
 import { NextRequest, NextResponse, after } from 'next/server';
@@ -10,6 +11,9 @@ export async function POST(req: NextRequest) {
   if (closed) return closed;
   try {
     const body = await req.json();
+    if (body?.accept_terms !== true) {
+      return NextResponse.json({ success: false, error: 'Please confirm you are 18 or older and agree to the Terms, Refund Policy and Privacy Policy.' }, { status: 400 });
+    }
     const { name, email, phone, password, address_line1, address_line2, city, state, postal_code } = body;
 
     if (!name || name.trim().length < 2) {
@@ -37,6 +41,7 @@ export async function POST(req: NextRequest) {
       postal_code,
     });
 
+    await recordTermsAcceptance(customer.id, 'register');
     if (body.marketing_opt_in === true) await setMarketingConsent(customer.id, true, 'register');
 
     // Send transactional welcome email asynchronously

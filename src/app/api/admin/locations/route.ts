@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     if (typeof enabled !== 'boolean') return NextResponse.json({ success: false, error: 'enabled must be true or false' }, { status: 400 });
     const cleanPins = Array.isArray(pincodes) ? pincodes.filter((p: unknown) => typeof p === 'string' && /^\d{6}$/.test(p)) : undefined;
     const updated = await setServiceable({ state, district, pincodes: cleanPins }, enabled);
-    console.log(`[LOCATIONS] ${admin.email} set ${updated} PIN(s) serviceable=${enabled}`, { state, district, pins: cleanPins?.length });
+    console.log(`[LOCATIONS] admin ${admin.adminId} set ${updated} PIN(s) serviceable=${enabled}`, { state, district, pins: cleanPins?.length });
     revalidatePath('/store', 'layout');
     return NextResponse.json({ success: true, updated });
   } catch (err: any) {

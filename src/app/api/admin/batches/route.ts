@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   if (!admin) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   try {
     const batch = await createBatch(await req.json());
-    console.log(`[BATCHES] ${admin.email} received batch ${batch.batch_code} (${batch.quantity_received} units) for ${batch.variant_id}`);
+    console.log(`[BATCHES] admin ${admin.adminId} received batch ${batch.batch_code} (${batch.quantity_received} units) for ${batch.variant_id}`);
     revalidatePath('/store', 'layout');
     return NextResponse.json({ success: true, batch });
   } catch (err: any) {

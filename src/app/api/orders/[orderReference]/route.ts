@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getOrderByReference, getInvoiceByOrderId } from '@/lib/db/service';
+import { canAccessOrder } from '@/lib/auth/customer';
 
 export async function GET(
   req: NextRequest,
@@ -12,7 +13,8 @@ export async function GET(
     }
 
     const order = await getOrderByReference(orderReference);
-    if (!order) {
+    // Same answer for "not yours" and "doesn't exist", so references can't be probed
+    if (!order || !(await canAccessOrder(req, order))) {
       return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
     }
 
@@ -24,6 +26,6 @@ export async function GET(
       invoice,
     });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Could not load the order' }, { status: 500 });
   }
 }
