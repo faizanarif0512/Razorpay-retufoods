@@ -15,11 +15,13 @@ export interface AdminSession {
   role: string;
   name: string;
   expiresAt: number;
+  /** Server-side session id (random; checked against admin_sessions) */
+  sid?: string;
 }
 
 export function createAdminToken(session: Omit<AdminSession, 'expiresAt'>): string {
-  // 7 days expiration
-  const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  // Matches the session row's 12-hour absolute limit
+  const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
   const payload = JSON.stringify({ ...session, expiresAt });
   const b64Payload = Buffer.from(payload).toString('base64url');
   const signature = crypto.createHmac('sha256', SESSION_SECRET).update(b64Payload).digest('base64url');
@@ -32,7 +34,9 @@ export function verifyAdminToken(token: string): AdminSession | null {
     if (!b64Payload || !signature) return null;
 
     const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(b64Payload).digest('base64url');
-    if (signature !== expectedSig) return null;
+    const a = Buffer.from(signature);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
 
     const payload = JSON.parse(Buffer.from(b64Payload, 'base64url').toString('utf8')) as AdminSession;
     if (Date.now() > payload.expiresAt) return null;

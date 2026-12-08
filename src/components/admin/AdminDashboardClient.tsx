@@ -45,6 +45,7 @@ interface AdminDashboardClientProps {
   initialProducts: Product[];
   adminEmail: string;
   adminName?: string;
+  adminRole?: 'owner' | 'ops';
 }
 
 export default function AdminDashboardClient({
@@ -53,9 +54,13 @@ export default function AdminDashboardClient({
   initialProducts,
   adminEmail,
   adminName,
+  adminRole = 'ops',
 }: AdminDashboardClientProps) {
+  // Owner = master control. Operations sees orders, subscriptions, inventory and batches only
+  // (the server enforces the same rules on every request).
+  const isOwner = adminRole === 'owner';
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'subscriptions' | 'products' | 'batches' | 'locations' | 'marketing' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'subscriptions' | 'products' | 'batches' | 'locations' | 'marketing' | 'settings'>(isOwner ? 'overview' : 'orders');
 
   // Orders State
   const [orders, setOrders] = useState<Order[]>(initialOrders);
@@ -97,7 +102,7 @@ export default function AdminDashboardClient({
 
   // Preload the other tabs once the dashboard is idle, so they open instantly
   useEffect(() => {
-    prefetchAdmin(['/api/admin/analytics', '/api/admin/subscriptions', '/api/admin/batches', '/api/admin/locations', '/api/admin/settings', '/api/admin/marketing']);
+    prefetchAdmin(isOwner ? ['/api/admin/analytics', '/api/admin/subscriptions', '/api/admin/batches', '/api/admin/locations', '/api/admin/settings', '/api/admin/marketing'] : ['/api/admin/subscriptions', '/api/admin/batches']);
   }, []);
 
   const handleLogout = async () => {
@@ -268,10 +273,7 @@ export default function AdminDashboardClient({
         body: JSON.stringify({
           type: 'variant',
           id: variantId,
-          data: {
-            price_paise: editPricePaise,
-            stock_quantity: editStock,
-          },
+          data: isOwner ? { price_paise: editPricePaise, stock_quantity: editStock } : { stock_quantity: editStock },
         }),
       });
       const data = await res.json();
@@ -326,6 +328,7 @@ export default function AdminDashboardClient({
         <div className="adm-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 adm-dock-wrap">
           <p className="adm-nav-label">Workspace</p>
           <TabDock activeKey={activeTab}>
+          {isOwner && (
           <button
             onClick={() => setActiveTab('overview')}
             role="tab"
@@ -335,6 +338,7 @@ export default function AdminDashboardClient({
             <LayoutDashboard className="w-4 h-4" />
             <span>Dashboard Overview</span>
           </button>
+          )}
 
           <button
             onClick={() => {
@@ -379,6 +383,7 @@ export default function AdminDashboardClient({
             <span>Batches</span>
           </button>
 
+          {isOwner && (
           <button
             onClick={() => setActiveTab('locations')}
             role="tab"
@@ -388,7 +393,9 @@ export default function AdminDashboardClient({
             <MapPin className="w-4 h-4" />
             <span>Location Settings</span>
           </button>
+          )}
 
+          {isOwner && (
           <button
             onClick={() => setActiveTab('marketing')}
             role="tab"
@@ -398,7 +405,9 @@ export default function AdminDashboardClient({
             <Mail className="w-4 h-4" />
             <span>Marketing</span>
           </button>
+          )}
 
+          {isOwner && (
           <button
             onClick={() => setActiveTab('settings')}
             role="tab"
@@ -408,6 +417,7 @@ export default function AdminDashboardClient({
             <Store className="w-4 h-4" />
             <span>Settings</span>
           </button>
+          )}
           </TabDock>
         </div>
       </aside>
@@ -427,11 +437,11 @@ export default function AdminDashboardClient({
         {/* ================= OVERVIEW TAB ================= */}
         {activeTab === 'subscriptions' && <AdminSubscriptionsPanel />}
         {activeTab === 'batches' && <AdminBatchesPanel />}
-        {activeTab === 'locations' && <AdminLocationsPanel />}
-        {activeTab === 'marketing' && <AdminMarketingPanel adminEmail={adminEmail} />}
-        {activeTab === 'settings' && <AdminSettingsPanel />}
+        {isOwner && activeTab === 'locations' && <AdminLocationsPanel />}
+        {isOwner && activeTab === 'marketing' && <AdminMarketingPanel adminEmail={adminEmail} />}
+        {isOwner && activeTab === 'settings' && <AdminSettingsPanel />}
 
-        {activeTab === 'overview' && (
+        {isOwner && activeTab === 'overview' && (
           <AdminOverview
             initialStats={initialStats}
             adminName={adminName || adminEmail}
@@ -645,7 +655,8 @@ export default function AdminDashboardClient({
                         </p>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      {!isOwner && <p className="text-[11px] font-semibold text-amber-900">Hold this order. The owner decides on cancellations and refunds.</p>}
+                      {isOwner && <div className="flex flex-col sm:flex-row gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -670,7 +681,7 @@ export default function AdminDashboardClient({
                           <X className="w-4 h-4" />
                           <span>Reject Request</span>
                         </button>
-                      </div>
+                      </div>}
                     </div>
                   )}
 
@@ -776,7 +787,7 @@ export default function AdminDashboardClient({
                   )}
 
                   {/* Razorpay Refund & Cancellation Panel (Active for paid orders) */}
-                  {(selectedOrder.payment_status === 'paid' || selectedOrder.payment_status === 'partially_refunded') && (
+                  {isOwner && (selectedOrder.payment_status === 'paid' || selectedOrder.payment_status === 'partially_refunded') && (
                     <div className="p-4 bg-rose-50/70 border border-rose-200 rounded-xl space-y-3 text-xs">
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-1.5 font-bold text-rose-900">
@@ -1171,7 +1182,7 @@ export default function AdminDashboardClient({
                               <td className="py-3 font-semibold">{v.name}</td>
                               <td className="py-3 font-mono text-gray-500">{v.sku}</td>
                               <td className="py-3">
-                                {isEditing ? (
+                                {isEditing && isOwner ? (
                                   <div className="flex items-center gap-1">
                                     <span>₹</span>
                                     <input

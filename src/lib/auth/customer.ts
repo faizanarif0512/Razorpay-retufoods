@@ -80,8 +80,9 @@ export async function canAccessOrder(
   req: NextRequest,
   order: { customer_id?: string | null; customer_email: string }
 ): Promise<boolean> {
-  const { getAdminFromRequest } = await import('./admin');
-  if (getAdminFromRequest(req)) return true;
+  const { getAdminContext, can } = await import('./adminAccess');
+  const admin = await getAdminContext(req);
+  if (admin && can(admin.role, 'orders.view')) return true;
   const customer = await getCustomerFromRequest(req);
   if (!customer) return false;
   return (

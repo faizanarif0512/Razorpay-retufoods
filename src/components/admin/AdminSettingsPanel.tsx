@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, Store, AlertTriangle, Package } from 'lucide-react';
 import { PACKS, FLAVOURS } from '@/lib/packs';
+import AdminTeamPanel from './AdminTeamPanel';
 import { adminFetch, peekAdmin } from '@/lib/adminCache';
 
 // Admin → Settings: site-wide switches
@@ -183,6 +184,8 @@ It shows as "Coming soon" and can't be ordered or picked for new boxes. Boxes al
           })}
         </div>
       </div>
+
+      <AdminTeamPanel />
     </div>
   );
 }

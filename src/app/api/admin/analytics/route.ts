@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { getAdminAnalytics } from '@/lib/db/analytics';
 
 // Admin-only analytics for the overview dashboard (read-only)
 export async function GET(req: NextRequest) {
-  if (!getAdminFromRequest(req)) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const guard = await requireAdmin(req, 'analytics');
+  if (guard instanceof NextResponse) return guard;
   try {
     return NextResponse.json({ success: true, analytics: await getAdminAnalytics() });
   } catch (err: any) {

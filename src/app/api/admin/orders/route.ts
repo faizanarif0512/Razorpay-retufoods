@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse, after } from 'next/server';
-import { verifyAdminToken, SESSION_COOKIE_NAME } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { getAllOrdersAdmin, updateOrderFulfilment, getOrderById } from '@/lib/db/service';
 import { sendOrderFulfilmentEmail } from '@/lib/notifications/email';
 
 export async function GET(req: NextRequest) {
   try {
-    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
+    const guard = await requireAdmin(req, 'orders.view');
+  if (guard instanceof NextResponse) return guard;
 
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status') || undefined;
@@ -23,10 +21,8 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
+    const guard = await requireAdmin(req, 'orders.fulfil');
+  if (guard instanceof NextResponse) return guard;
 
     const { orderId, fulfilment_status, carrier, tracking_number } = await req.json();
 

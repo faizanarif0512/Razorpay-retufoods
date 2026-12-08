@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { getAllSubscriptionsAdmin, cycleTotalPaise } from '@/lib/db/subscriptions';
 
 export async function GET(req: NextRequest) {
-  if (!getAdminFromRequest(req)) {
-    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-  }
+  const guard = await requireAdmin(req, 'subscriptions.view');
+  if (guard instanceof NextResponse) return guard;
   try {
     const subs = await getAllSubscriptionsAdmin();
     return NextResponse.json({

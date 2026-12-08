@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { getOrderById } from '@/lib/db/service';
 import { getOrderBatches, listBatches, setItemBatches, allocateOrderBatches } from '@/lib/db/batches';
 
 // Order lines with their batch allocation, plus the batches each line could draw from
 export async function GET(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
-  if (!getAdminFromRequest(req)) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const guard = await requireAdmin(req, 'orders.view');
+  if (guard instanceof NextResponse) return guard;
   try {
     const { orderId } = await params;
     const order = await getOrderById(orderId);
@@ -28,8 +29,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
 // { order_item_id, allocations: [{ batch_id, quantity }] } replaces one line's allocation,
 // or { auto: true } fills any unassigned units first-expiry-first-out
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
-  const admin = getAdminFromRequest(req);
-  if (!admin) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const admin = await requireAdmin(req, 'orders.fulfil');
+  if (admin instanceof NextResponse) return admin;
   try {
     const { orderId } = await params;
     const order = await getOrderById(orderId);

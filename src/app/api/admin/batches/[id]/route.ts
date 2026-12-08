@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { updateBatch } from '@/lib/db/batches';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const admin = getAdminFromRequest(req);
-  if (!admin) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const admin = await requireAdmin(req, 'inventory.stock');
+  if (admin instanceof NextResponse) return admin;
   try {
     const { id } = await params;
     const body = await req.json();

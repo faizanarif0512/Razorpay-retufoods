@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminToken, SESSION_COOKIE_NAME } from '@/lib/auth/admin';
+import { requireAdmin, can } from '@/lib/auth/adminAccess';
 import { getAllProducts, updateProduct, updateVariant } from '@/lib/db/service';
 
 export async function GET(req: NextRequest) {
   try {
-    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
+    const guard = await requireAdmin(req, 'inventory.stock');
+  if (guard instanceof NextResponse) return guard;
 
     const products = await getAllProducts(true);
     return NextResponse.json({ success: true, products });
@@ -19,13 +17,17 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
+    const guard = await requireAdmin(req, 'inventory.stock');
+  if (guard instanceof NextResponse) return guard;
 
     const body = await req.json();
     const { type, id, data } = body;
+
+    // Operations can change stock only; prices, names and on/off are master controls
+    const keys = Object.keys(data || {});
+    if (!can(guard.role, 'catalogue.edit') && (type !== 'variant' || keys.some((k) => k !== 'stock_quantity'))) {
+      return NextResponse.json({ success: false, error: 'Your account can update stock only.' }, { status: 403 });
+    }
 
     if (type === 'product') {
       await updateProduct(id, data);

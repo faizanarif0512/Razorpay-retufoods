@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { isComingSoon, setComingSoon } from '@/lib/db/settings';
 import { getSupabase } from '@/lib/db/supabase';
 import { PACKS } from '@/lib/packs';
@@ -18,15 +18,16 @@ async function packStatus() {
 }
 
 export async function GET(req: NextRequest) {
-  if (!getAdminFromRequest(req)) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const guard = await requireAdmin(req, 'settings');
+  if (guard instanceof NextResponse) return guard;
   const [comingSoon, packs] = await Promise.all([isComingSoon(), packStatus()]);
   return NextResponse.json({ success: true, comingSoon, packs });
 }
 
 // POST { comingSoon: boolean } or { packVariantId: string, active: boolean }
 export async function POST(req: NextRequest) {
-  const admin = getAdminFromRequest(req);
-  if (!admin) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const admin = await requireAdmin(req, 'settings');
+  if (admin instanceof NextResponse) return admin;
   try {
     const body = await req.json();
     if (typeof body.packVariantId === 'string') {

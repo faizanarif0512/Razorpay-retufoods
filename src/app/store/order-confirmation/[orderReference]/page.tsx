@@ -2,9 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound, redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
 import { getAuthenticatedCustomer } from '@/lib/auth/customer';
-import { verifyAdminToken, SESSION_COOKIE_NAME } from '@/lib/auth/admin';
+import { getAdminContextFromCookies } from '@/lib/auth/adminAccess';
 import { CheckCircle2, ShieldCheck, Download, Printer, Truck, ArrowRight, AlertTriangle } from 'lucide-react';
 import { getOrderByReference, getInvoiceByOrderId } from '@/lib/db/service';
 
@@ -23,8 +22,7 @@ export default async function OrderConfirmationPage({
   }
 
   // Only the customer who placed the order (or an admin) may see its details
-  const adminToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-  const isAdmin = !!(adminToken && verifyAdminToken(adminToken));
+  const isAdmin = !!(await getAdminContextFromCookies());
   if (!isAdmin) {
     const customer = await getAuthenticatedCustomer();
     if (!customer) redirect(`/store/account/login?redirect=${encodeURIComponent(`/store/order-confirmation/${orderReference}`)}`);

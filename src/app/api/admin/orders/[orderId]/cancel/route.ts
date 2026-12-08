@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import {
   getOrderById,
   adminCancelOrder,
@@ -17,10 +17,8 @@ export async function POST(
   { params }: { params: Promise<{ orderId: string }> }
 ) {
   try {
-    const admin = getAdminFromRequest(req);
-    if (!admin) {
-      return NextResponse.json({ success: false, error: 'Unauthorized: Admin session required' }, { status: 401 });
-    }
+    const admin = await requireAdmin(req, 'orders.money');
+  if (admin instanceof NextResponse) return admin;
 
     const { orderId } = await params;
     const body = await req.json().catch(() => ({}));

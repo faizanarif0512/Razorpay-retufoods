@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { getSupabase } from '@/lib/db/supabase';
 import { buildXlsx, toCsv } from '@/lib/xlsx';
 
@@ -13,7 +13,8 @@ const ist = (iso: string | null) =>
   iso ? new Date(new Date(iso).getTime() + 330 * 60000).toISOString().replace('T', ' ').slice(0, 19) : '';
 
 export async function GET(req: NextRequest) {
-  if (!getAdminFromRequest(req)) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const guard = await requireAdmin(req, 'orders.view');
+  if (guard instanceof NextResponse) return guard;
   const q = new URL(req.url).searchParams;
   const from = q.get('from');
   const to = q.get('to');

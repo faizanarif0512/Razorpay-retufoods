@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { getCoverage, getDistrictPincodes, searchPincodes, setServiceable } from '@/lib/db/pincodes';
 
 // GET: coverage by state/district, or ?state=&district= for one district's PINs, or ?q= to search
 export async function GET(req: NextRequest) {
-  if (!getAdminFromRequest(req)) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const guard = await requireAdmin(req, 'locations');
+  if (guard instanceof NextResponse) return guard;
   try {
     const sp = req.nextUrl.searchParams;
     const q = sp.get('q');
@@ -22,8 +23,8 @@ export async function GET(req: NextRequest) {
 
 // POST { state?, district?, pincodes?, enabled }
 export async function POST(req: NextRequest) {
-  const admin = getAdminFromRequest(req);
-  if (!admin) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  const admin = await requireAdmin(req, 'locations');
+  if (admin instanceof NextResponse) return admin;
   try {
     const { state, district, pincodes, enabled } = await req.json();
     if (typeof enabled !== 'boolean') return NextResponse.json({ success: false, error: 'enabled must be true or false' }, { status: 400 });

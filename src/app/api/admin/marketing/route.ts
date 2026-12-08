@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminFromRequest } from '@/lib/auth/admin';
+import { requireAdmin } from '@/lib/auth/adminAccess';
 import { listCampaigns, saveDraft, deleteDraft, sendTest, sendCampaign, audienceStats, renderCampaign } from '@/lib/db/marketing';
 
 export const maxDuration = 300; // sending to the whole list can take a while
@@ -7,7 +7,8 @@ export const maxDuration = 300; // sending to the whole list can take a while
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status });
 
 export async function GET(req: NextRequest) {
-  if (!getAdminFromRequest(req)) return fail('Unauthorized', 401);
+  const guard = await requireAdmin(req, 'marketing');
+  if (guard instanceof NextResponse) return guard;
   const [campaigns, audience] = await Promise.all([listCampaigns(), audienceStats()]);
   const provider = process.env.EMAIL_PROVIDER === 'resend' ? 'Resend' : process.env.SMTP_HOST ? 'SMTP' : 'Not connected (emails are only logged)';
   return NextResponse.json({ success: true, campaigns, audience, provider });
@@ -15,8 +16,8 @@ export async function GET(req: NextRequest) {
 
 // actions: save | delete | preview | test | send
 export async function POST(req: NextRequest) {
-  const admin = getAdminFromRequest(req);
-  if (!admin) return fail('Unauthorized', 401);
+  const admin = await requireAdmin(req, 'marketing');
+  if (admin instanceof NextResponse) return admin;
   const body = await req.json().catch(() => ({}));
   try {
     switch (body.action) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isLoginBlocked, recordLoginFailure, clearLoginFailures, TOO_MANY_ATTEMPTS } from '@/lib/auth/rateLimit';
 import { checkAdminPassword, updateAdminTotp, createAdminToken, SESSION_COOKIE_NAME } from '@/lib/auth/admin';
 import { newTotpSecret, verifyTotp, otpauthUrl } from '@/lib/auth/totp';
+import { createAdminSession, auditEvent } from '@/lib/auth/adminAccess';
 
 // Admin sign-in: password, then a 6-digit code from an authenticator app (two-step verification).
 // First sign-in after this was turned on: the response carries a new secret to add to the app,
@@ -51,14 +52,16 @@ export async function POST(req: NextRequest) {
 
     clearLoginFailures(req, 'admin', email);
     await updateAdminTotp(admin.id, { last_login_at: new Date().toISOString() });
-    const token = createAdminToken({ adminId: admin.id, email: admin.email, role: admin.role, name: admin.name });
+    const sid = await createAdminSession(admin.id, req);
+    auditEvent(admin.id, admin.role, 'login', req).catch(() => {});
+    const token = createAdminToken({ adminId: admin.id, email: admin.email, role: admin.role, name: admin.name, sid });
     const response = NextResponse.json({ success: true, admin: { name: admin.name, email: admin.email, role: admin.role } });
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
-      maxAge: 7 * 24 * 60 * 60,
+      maxAge: 12 * 60 * 60,
     });
     return response;
   } catch {
