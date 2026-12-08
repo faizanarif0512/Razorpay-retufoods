@@ -29,9 +29,10 @@ function check<T>(res: { data: T; error: any }): T {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function listBatches(variantId?: string): Promise<StockBatch[]> {
+export async function listBatches(variantId?: string | string[]): Promise<StockBatch[]> {
   let q = getSupabase().from('stock_batches').select('*').order('best_before', { ascending: true, nullsFirst: false }).order('created_at');
-  if (variantId) q = q.eq('variant_id', variantId);
+  if (Array.isArray(variantId)) q = q.in('variant_id', variantId.length ? variantId : ['-']);
+  else if (variantId) q = q.eq('variant_id', variantId);
   return check(await q) as StockBatch[];
 }
 

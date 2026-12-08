@@ -1,12 +1,12 @@
 import { publicError } from '@/lib/publicError';
 import { NextRequest, NextResponse, after } from 'next/server';
-import { listAddresses, validateAddress, applyOrderAddress, getEditableSubscriptionOrders } from '@/lib/db/addresses';
-import { getOrderById } from '@/lib/db/service';
+import { listAddresses, validateAddress, applyOrderAddressToMany, getEditableSubscriptionOrders } from '@/lib/db/addresses';
+import { getOrdersByIds } from '@/lib/db/service';
+import { getSupabase } from '@/lib/db/supabase';
 import { getCustomerFromRequest } from '@/lib/auth/customer';
 import {
   getSubscriptionsByCustomer,
   getSubscriptionById,
-  getOrdersForSubscription,
   updateSubscriptionAddress,
   setSubscriptionFlags,
   setSubscriptionSkip,
@@ -36,11 +36,17 @@ export async function GET(req: NextRequest) {
   if (!customer) return NextResponse.json({ success: false, error: 'Please sign in' }, { status: 401 });
   try {
     const subs = await getSubscriptionsByCustomer(customer.id);
+    // Every subscription's boxes in one query (not one query per subscription)
+    const boxRows = subs.length
+      ? ((await getSupabase().from('orders').select('id, subscription_id, order_reference, total_paise, fulfilment_status, created_at').in('subscription_id', subs.map((s) => s.id)).order('created_at', { ascending: false })).data || [])
+      : [];
+    const boxesBySub = new Map<string, any[]>();
+    for (const o of boxRows as any[]) boxesBySub.set(o.subscription_id, [...(boxesBySub.get(o.subscription_id) || []), o]);
     const withOrders = await Promise.all(
       subs.map(async (s) => ({
         ...s,
         cycle_total_paise: s.plan ? cycleTotalPaise(s.plan) : null,
-        orders: (await getOrdersForSubscription(s.id)).map((o) => ({
+        orders: (boxesBySub.get(s.id) || []).map((o) => ({
           id: o.id,
           order_reference: o.order_reference,
           total_paise: o.total_paise,
@@ -152,9 +158,11 @@ export async function POST(req: NextRequest) {
       }
       const updated = await updateSubscriptionAddress(sub.id, a);
       const pendingBoxes = await getEditableSubscriptionOrders(sub.id);
+      // All boxes updated together, then reloaded together (no per-box queries)
+      await applyOrderAddressToMany(pendingBoxes, a, `customer:${customer.id}`);
+      const afterById = new Map((await getOrdersByIds(pendingBoxes.map((b) => b.id))).map((o) => [o.id, o]));
       for (const box of pendingBoxes) {
-        await applyOrderAddress(box, a, `customer:${customer.id}`);
-        const after = await getOrderById(box.id);
+        const after = afterById.get(box.id);
         if (after) sendAddressChangedAlert(after, box).catch(console.error);
       }
       return NextResponse.json({ success: true, subscription: updated, updatedBoxes: pendingBoxes.map((b) => b.order_reference) });

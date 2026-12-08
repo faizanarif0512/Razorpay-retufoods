@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
     if (!order) return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
     const allocations = await getOrderBatches(orderId);
     const variantIds = [...new Set((order.items || []).map((i) => i.variant_id))];
-    const batches = (await Promise.all(variantIds.map((v) => listBatches(v)))).flat();
+    const batches = await listBatches(variantIds); // one query for all the order's packs
     return NextResponse.json({
       success: true,
       items: (order.items || []).map((i) => ({ id: i.id, variant_id: i.variant_id, name: `${i.product_name} — ${i.variant_name}`, quantity: i.quantity })),

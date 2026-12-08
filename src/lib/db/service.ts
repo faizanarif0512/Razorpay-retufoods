@@ -269,6 +269,20 @@ async function getOrderBy(column: string, value: string): Promise<Order | null> 
   return raw ? normalizeOrder(raw) : null;
 }
 
+/** Many orders by id in ONE query, items and refunds included (keeps the order of `ids`) */
+export async function getOrdersByIds(ids: string[]): Promise<Order[]> {
+  if (!ids.length) return [];
+  const rows = check(await getSupabase().from('orders').select(ORDER_WITH_RELATIONS).in('id', ids)) as any[];
+  const byId = new Map(rows.map((r) => [r.id, normalizeOrder(r)]));
+  return ids.map((id) => byId.get(id)).filter(Boolean) as Order[];
+}
+
+/** Orders matching a filter in ONE query, items and refunds included, newest first */
+export async function getOrdersWhere(filter: (q: any) => any): Promise<Order[]> {
+  const rows = check(await filter(getSupabase().from('orders').select(ORDER_WITH_RELATIONS)).order('created_at', { ascending: false })) as any[];
+  return rows.map(normalizeOrder);
+}
+
 export async function getOrderById(orderId: string): Promise<Order | null> {
   return getOrderBy('id', orderId);
 }

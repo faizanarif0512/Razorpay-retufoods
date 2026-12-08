@@ -202,6 +202,31 @@ const addressOf = (o: any) => ({
   postal_code: o.shipping_postal_code,
 });
 
+// Applies one new address to several orders: one update and one audit insert, whatever the count
+export async function applyOrderAddressToMany(orders: Order[], a: AddressInput, changedBy: string): Promise<void> {
+  if (!orders.length) return;
+  const sb = getSupabase();
+  check(await sb.from('orders').update({
+    customer_name: a.name,
+    shipping_phone: a.phone || null,
+    shipping_address_line1: a.address_line1,
+    shipping_address_line2: a.address_line2,
+    shipping_city: a.city,
+    shipping_state: a.state,
+    shipping_postal_code: a.postal_code,
+    updated_at: new Date().toISOString(),
+  }).in('id', orders.map((o) => o.id)).in('fulfilment_status', EDITABLE_FULFILMENT));
+  check(await sb.from('order_address_changes').insert(
+    orders.map((o) => ({
+      id: `adch_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      order_id: o.id,
+      changed_by: changedBy,
+      old_address: addressOf(o),
+      new_address: a,
+    }))
+  ));
+}
+
 // Applies a new delivery address to one order and records the change
 export async function applyOrderAddress(order: Order, a: AddressInput, changedBy: string): Promise<void> {
   const sb = getSupabase();
@@ -227,9 +252,6 @@ export async function applyOrderAddress(order: Order, a: AddressInput, changedBy
 
 // Subscription boxes not yet packed, so a subscription address change also reaches them
 export async function getEditableSubscriptionOrders(subscriptionId: string): Promise<Order[]> {
-  const ids = check(
-    await getSupabase().from('orders').select('id').eq('subscription_id', subscriptionId).eq('payment_status', 'paid').in('fulfilment_status', EDITABLE_FULFILMENT)
-  ) as any[];
-  const { getOrderById } = await import('./service');
-  return (await Promise.all(ids.map((r) => getOrderById(r.id)))).filter(Boolean) as Order[];
+  const { getOrdersWhere } = await import('./service');
+  return getOrdersWhere((q) => q.eq('subscription_id', subscriptionId).eq('payment_status', 'paid').in('fulfilment_status', EDITABLE_FULFILMENT));
 }

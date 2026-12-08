@@ -405,11 +405,8 @@ export async function createSubscriptionCycleOrder(
 }
 
 export async function getOrdersForSubscription(subId: string): Promise<Order[]> {
-  const rows = check(
-    await getSupabase().from('orders').select('id').eq('subscription_id', subId).order('created_at', { ascending: false })
-  ) as any[];
-  const orders = await Promise.all(rows.map((r) => getOrderById(r.id)));
-  return orders.filter(Boolean) as Order[];
+  const { getOrdersWhere } = await import('./service');
+  return getOrdersWhere((q) => q.eq('subscription_id', subId));
 }
 
 // ---- Six-pack catalogue and box mixes (product-page wireframe) ----
