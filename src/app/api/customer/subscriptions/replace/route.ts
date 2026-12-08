@@ -5,10 +5,9 @@ import {
   getPlanById,
   createReplacementSubscription,
   syncSubscriptionFromRazorpay,
-  setSubscriptionFlags,
-  setSubscriptionSkip,
+  finishReplacement,
 } from '@/lib/db/subscriptions';
-import { verifySubscriptionSignature, fetchRazorpaySubscription, cancelRazorpaySubscription } from '@/lib/payments/razorpay';
+import { verifySubscriptionSignature, fetchRazorpaySubscription } from '@/lib/payments/razorpay';
 
 // Change plan or payment method from the next box.
 // POST { subscriptionId, planId? }          → starts a new mandate (opens the secure payment window)
@@ -33,12 +32,7 @@ export async function POST(req: NextRequest) {
       const entity = await fetchRazorpaySubscription(next.razorpay_subscription_id!);
       await syncSubscriptionFromRazorpay(next, entity, 'authenticated');
       // The new mandate is in place: stop the old one now (its paid boxes still ship)
-      const old = await getSubscriptionById(next.replaces_subscription_id);
-      if (old && !['cancelled', 'completed', 'expired'].includes(old.status)) {
-        if (old.razorpay_subscription_id) await cancelRazorpaySubscription(old.razorpay_subscription_id, false);
-        if (old.skip_resume_at) await setSubscriptionSkip(old.id, null, null);
-        await setSubscriptionFlags(old.id, { status: 'cancelled', cancel_at_cycle_end: false });
-      }
+      await finishReplacement(next);
       return NextResponse.json({ success: true, subscription: await getSubscriptionById(next.id) });
     }
 

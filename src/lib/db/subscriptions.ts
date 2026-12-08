@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { getSupabase } from './supabase';
 import { getOrderById, getOrderByRazorpayPaymentId, generateOrderReference, markOrderPaid } from './service';
 import type { Customer, Order } from '@/types';
-import { createRazorpayPlan, createRazorpaySubscription } from '../payments/razorpay';
+import { createRazorpayPlan, createRazorpaySubscription, cancelRazorpaySubscription } from '../payments/razorpay';
 
 export interface SubscriptionPlan {
   id: string;
@@ -519,4 +519,18 @@ export async function createReplacementSubscription(old: Subscription, plan: Sub
   });
   check(await getSupabase().from('subscriptions').update({ razorpay_subscription_id: rz.id }).eq('id', id));
   return { subscription: (await getSubscriptionById(id))!, isSimulator: rz.isSimulator };
+}
+
+/**
+ * A replacement mandate has been authorised: stop the old subscription now (its paid boxes still ship).
+ * Called from the browser confirmation and from the provider's "authenticated" webhook, whichever comes first.
+ */
+export async function finishReplacement(next: Subscription): Promise<void> {
+  if (!next.replaces_subscription_id) return;
+  const old = await getSubscriptionById(next.replaces_subscription_id);
+  if (!old || ['cancelled', 'completed', 'expired'].includes(old.status)) return;
+  if (old.razorpay_subscription_id) await cancelRazorpaySubscription(old.razorpay_subscription_id, false);
+  if (old.skip_resume_at) await setSubscriptionSkip(old.id, null, null);
+  await setSubscriptionFlags(old.id, { status: 'cancelled', cancel_at_cycle_end: false });
+  console.log(`[SUBSCRIPTION REPLACED] ${old.id} → ${next.id}`);
 }

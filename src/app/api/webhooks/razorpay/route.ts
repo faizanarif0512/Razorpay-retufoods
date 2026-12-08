@@ -20,6 +20,7 @@ import {
 } from '@/lib/notifications/email';
 import {
   getSubscriptionByRazorpayId,
+  finishReplacement,
   syncSubscriptionFromRazorpay,
   createSubscriptionCycleOrder,
   markSubscriptionPaymentFailed,
@@ -89,7 +90,9 @@ async function handleSubscriptionEvent(eventType: string, event: any) {
       };
       // Never move a subscription that already started backwards to "authenticated"
       const override = eventType === 'subscription.authenticated' && sub.status !== 'created' ? undefined : statusFor[eventType];
-      await syncSubscriptionFromRazorpay(sub, entity, override);
+      const synced = await syncSubscriptionFromRazorpay(sub, entity, override);
+      // A new mandate (plan or payment-method change) was authorised: stop the old subscription
+      if (eventType === 'subscription.authenticated' && sub.replaces_subscription_id) await finishReplacement(synced);
       break;
     }
   }
