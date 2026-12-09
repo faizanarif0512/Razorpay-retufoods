@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSubscriptionsDueToResume, setSubscriptionSkip, setSubscriptionFlags, syncSubscriptionFromRazorpay } from '@/lib/db/subscriptions';
 import { resumeRazorpaySubscription, fetchRazorpaySubscription } from '@/lib/payments/razorpay';
+import { reconcileSubscriptionsWithRazorpay } from '@/lib/db/subscriptionSync';
 
-// Runs daily (vercel.json "crons"). Resumes subscriptions whose skipped delivery date has passed.
+// Runs daily (vercel.json "crons"). Resumes subscriptions whose skipped delivery date has passed,
+// then checks every subscription against Razorpay so the shop never drifts from it.
 // Vercel calls it with "Authorization: Bearer <CRON_SECRET>".
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -30,5 +32,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ success: true, resumed: results });
+  const sync = await reconcileSubscriptionsWithRazorpay().catch((err) => ({ error: err?.message || 'sync failed' }));
+  if ('changes' in sync && sync.changes.length) console.warn('[SUBSCRIPTION SYNC] corrected', sync.changes);
+  return NextResponse.json({ success: true, resumed: results, sync });
 }

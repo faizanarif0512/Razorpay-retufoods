@@ -1,3 +1,4 @@
+import { isActiveSub, hasNextBox } from '@/lib/subscriptionRules';
 import { getSupabase } from './supabase';
 import { PACKS, FLAVOURS, Flavour, normaliseMix } from '@/lib/packs';
 
@@ -59,7 +60,7 @@ export async function getAdminAnalytics() {
     all(() => sb.from('products').select('id, name, image_url, flavor, is_active')),
     all(() => sb.from('product_variants').select('id, product_id, name, sku, stock_quantity, is_active, pack_size')),
     all(() => sb.from('customers').select('id, created_at').limit(20000)),
-    all(() => sb.from('subscriptions').select('id, status, created_at, cancelled_at, next_charge_at, box_mix, next_box_mix, plan:subscription_plans(name, price_paise, shipping_paise, interval_weeks, packs_per_cycle, variant_id)').neq('status', 'created')),
+    all(() => sb.from('subscriptions').select('id, status, cancel_at_cycle_end, created_at, cancelled_at, next_charge_at, box_mix, next_box_mix, plan:subscription_plans(name, price_paise, shipping_paise, interval_weeks, packs_per_cycle, variant_id)').neq('status', 'created')),
     all(() => sb.from('stock_batches').select('variant_id, quantity_remaining, best_before, is_active')).catch(() => [] as any[]),
   ]);
 
@@ -210,7 +211,7 @@ export async function getAdminAnalytics() {
   const upcomingMixes = new Map<string, number>();
   let upcomingBoxes = 0;
   for (const s of subs) {
-    if (!['active', 'authenticated'].includes(s.status) || !s.plan) continue;
+    if (!hasNextBox(s) || !s.plan) continue;
     const mix = normaliseMix(s.next_box_mix || s.box_mix, Number(s.plan.packs_per_cycle) || 2, s.plan.variant_id);
     const c: Record<string, number> = {};
     for (const vid of mix) {
@@ -261,9 +262,12 @@ export async function getAdminAnalytics() {
   // ---- Subscriptions ----
   const subStatus: Record<string, number> = {};
   let recurring4w = 0;
+  let activeNow = 0;
   for (const s of subs) {
     subStatus[s.status] = (subStatus[s.status] || 0) + 1;
-    if (['active', 'authenticated'].includes(s.status) && s.plan) {
+    if (isActiveSub(s)) activeNow++;
+    // Revenue that will actually recur: same rule as the boxes to prepare
+    if (hasNextBox(s) && s.plan) {
       const cycle = (Number(s.plan.price_paise) || 0) + (Number(s.plan.shipping_paise) || 0);
       recurring4w += Math.round((cycle * 4) / (Number(s.plan.interval_weeks) || 4));
     }
@@ -320,7 +324,7 @@ export async function getAdminAnalytics() {
     products: productRanking.slice(0, 8),
     cities: [...cityCount.values()].sort((a, b) => b.orders - a.orders).slice(0, 8),
     pincodes: [...pinCount.values()].sort((a, b) => b.orders - a.orders).slice(0, 8),
-    subscriptions: { status: subStatus, recurring4wPaise: recurring4w, total: subs.length },
+    subscriptions: { status: subStatus, activeNow, recurring4wPaise: recurring4w, total: subs.length },
     inventory,
     boxes,
   };

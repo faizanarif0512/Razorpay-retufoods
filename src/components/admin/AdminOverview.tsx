@@ -452,7 +452,7 @@ export default function AdminOverview({
               <div className="grid grid-cols-2 gap-3">
                 <div className="adm-stat">
                   <span>Active now</span>
-                  <b><AnimatedNumber value={(data.subscriptions.status.active || 0) + (data.subscriptions.status.authenticated || 0)} /></b>
+                  <b><AnimatedNumber value={data.subscriptions.activeNow ?? 0} /></b>
                 </div>
                 <div className="adm-stat">
                   <span>Recurring revenue / 4 weeks</span>
